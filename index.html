@@ -320,12 +320,12 @@ body{font-size:16px}
   <!-- google drive -->
   <section class="panel">
     <h2>樂團 Google 雲端<span class="en">BAND GOOGLE DRIVE</span></h2>
-    <p class="sub">所有專案統一存在<b>樂團 Google 帳號</b>的共用資料夾裡（不是個人帳號），底下自動分「主團／副團」子資料夾，每首歌一個子資料夾（含 project.json 與各軌音檔）。團員用自己的 Google 帳號登入本頁即可接力下載；<b>錄完一軌會自動上傳到樂團雲端，不用按上傳</b>，專案設定變更也會自動同步 project.json。未登入或未填資料夾時，錄音先存本機並排入待上傳佇列，登入／填好後自動補傳。第一次使用要先完成下方的一次性設定。</p>
+    <p class="sub">所有專案統一存在<b>樂團 Google 帳號</b>的共用資料夾裡（不是個人帳號），底下自動分「主團／副團」子資料夾，每首歌一個子資料夾（含 project.json 與各軌音檔）。團員用自己的 Google 帳號登入本頁即可接力下載；<b>錄完一軌會自動上傳到樂團雲端，不用按上傳</b>，專案設定變更也會自動同步 project.json。未登入或未填資料夾時，錄音先存本機並排入待上傳佇列，登入／填好後自動補傳。樂團的 Client ID 與共用資料夾已內建為預設值，團員打開頁面按「使用 Google 登入」即可；需要更換時仍可修改下方欄位並儲存。</p>
     <div class="row">
-      <input class="txt grow" id="clientId" placeholder="Google OAuth Client ID（xxxx.apps.googleusercontent.com）" aria-label="Google OAuth Client ID" autocomplete="off">
+      <input class="txt grow" id="clientId" value="794584086011-s2m3k71mn3o67jf4am22iihmmo647hp3.apps.googleusercontent.com" placeholder="Google OAuth Client ID（xxxx.apps.googleusercontent.com）" aria-label="Google OAuth Client ID" autocomplete="off">
     </div>
     <div class="row" style="margin-top:8px">
-      <input class="txt grow" id="bandFolder" placeholder="樂團共用資料夾連結或 ID（drive.google.com/drive/folders/…）" aria-label="樂團共用資料夾連結或 ID" autocomplete="off">
+      <input class="txt grow" id="bandFolder" value="https://drive.google.com/drive/folders/1v_FN5iZvdcbYyNjE3rMepEWr-5Skn8xr" placeholder="樂團共用資料夾連結或 ID（drive.google.com/drive/folders/…）" aria-label="樂團共用資料夾連結或 ID" autocomplete="off">
       <button class="btn" id="btnSaveClient">儲存設定</button>
     </div>
     <div class="row" style="margin-top:8px">
@@ -384,7 +384,7 @@ body{font-size:16px}
       <li>建立後複製顯示的 <b>Client ID</b>（結尾是 <code>.apps.googleusercontent.com</code>），貼到上方欄位按「儲存設定」，再按「使用 Google 登入」。</li>
       <li>登入時 Google 會詢問是否允許本頁存取雲端硬碟檔案。因為要寫入樂團的共用資料夾（不是本頁自己建的），需要完整的 Drive 權限，按允許即可；本頁只會讀寫共用資料夾裡的專案，不會動其他檔案。</li>
     </ol>
-    <p class="hint">團員那邊：把他們的信箱加進「測試使用者」並分享共用資料夾（編輯者），再把同一個 Client ID 與共用資料夾連結給他們填，他們用自己的帳號登入就能下載、上傳樂團雲端裡的專案。</p>
+    <p class="hint">團員那邊：把他們的信箱加進「測試使用者」並分享共用資料夾（編輯者）；Client ID 與共用資料夾連結已內建預設，他們用自己的帳號登入就能下載、上傳樂團雲端裡的專案。</p>
   </details>
 
   <p class="hint" style="text-align:center;margin-top:18px">FurSound Rhythm · 獸出有音人聲樂團 — 敬祝 我們還有音樂</p>
@@ -1239,6 +1239,8 @@ async function mixdown(){
 /* ================= Google Drive ================= */
 let gToken=null,tokenClient=null,lastCloudFolderId=null,lastCloudLink="";
 const DRIVE_SCOPE="https://www.googleapis.com/auth/drive";
+const DEFAULT_GOOGLE_CLIENT_ID="794584086011-s2m3k71mn3o67jf4am22iihmmo647hp3.apps.googleusercontent.com";
+const DEFAULT_BAND_FOLDER="https://drive.google.com/drive/folders/1v_FN5iZvdcbYyNjE3rMepEWr-5Skn8xr";
 function bandFolderId(){
   const v=$("bandFolder").value.trim();
   if(!v)return "";
@@ -1705,9 +1707,9 @@ async function init(){
   project=defaultProject("main");teamProjects.main=project;updateTeamTabs();
   try{
     const cid=await idb("settings","readonly",st=>st.get("googleClientId"));
-    if(cid)$("clientId").value=cid;
+    $("clientId").value=(cid===undefined||cid===null)?DEFAULT_GOOGLE_CLIENT_ID:cid;
     const bf=await idb("settings","readonly",st=>st.get("bandFolder"));
-    if(bf)$("bandFolder").value=bf;
+    $("bandFolder").value=(bf===undefined||bf===null)?DEFAULT_BAND_FOLDER:bf;
     const lastId=await idb("settings","readonly",st=>st.get("lastProjectId:main"))||await idb("settings","readonly",st=>st.get("lastProjectId"));
     if(lastId&&await loadProjectById(lastId)){await refreshProjectList();return;}
   }catch(e){}
