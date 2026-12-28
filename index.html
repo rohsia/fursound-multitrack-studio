@@ -175,6 +175,14 @@ body{font-size:16px}
 .meter{height:20px;position:relative;background:#0a1416}
 .meter i{background:linear-gradient(90deg,#2dd4bf 55%,#ffd166 82%,#ff5a4e)}
 .meter::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(10,20,22,.85) 9px 11px);pointer-events:none}
+/* 錄音輸入增益 + 削波紅燈 */
+.gainCtl{display:flex;align-items:center;gap:10px;flex:1 1 320px;min-width:0;font-weight:800;font-size:15px}
+.gainCtl input[type=range]{flex:1 1 140px;min-width:110px;height:44px;accent-color:var(--coral);touch-action:pan-y}
+.gainCtl .gainVal{font-family:Archivo,sans-serif;font-size:16px;min-width:118px;color:var(--yel);white-space:nowrap}
+.clipLed{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:#0a1416;color:var(--mut);font-weight:900;font-size:13.5px;white-space:nowrap}
+.clipLed::before{content:"";width:12px;height:12px;border-radius:50%;background:#3a555c;flex:none}
+.clipLed.on{border-color:var(--coral);background:#4a1712;color:#fecaca;box-shadow:0 0 14px rgba(255,90,78,.55)}
+.clipLed.on::before{background:#ff3b30;box-shadow:0 0 10px #ff3b30}
 /* 混音台聲部色 */
 .strip{border-top:6px solid var(--tc,#2dd4bf)}
 .sname{font-size:14.5px}.spart{font-size:13px}
@@ -270,14 +278,22 @@ body{font-size:16px}
   <!-- mic -->
   <section class="panel">
     <h2>麥克風與監聽<span class="en">MIC &amp; MONITOR</span></h2>
-    <p class="sub"><span class="warn">請戴耳機錄音</span>，不然喇叭的聲音會被麥克風收回去、還可能回授尖叫。錄音是<b>無損 WAV 48kHz／24-bit 單聲道</b>，回音消除、降噪、自動增益預設全部關閉保原音（需要時可手動打開）。無損檔比較大，約 <b>8.6 MB／分鐘</b>（3 分鐘約 26 MB），上傳雲端前請留意網路與容量。</p>
+    <p class="sub"><span class="warn">請戴耳機錄音</span>，不然喇叭的聲音會被麥克風收回去、還可能回授尖叫。錄音是<b>無損 WAV 48kHz／24-bit 單聲道</b>，回音消除、降噪、自動增益預設全部關閉保原音（需要時可手動打開）。聲音太小就拉高下方<b>錄音輸入增益</b>（預設 +6 dB，約 2 倍；最高 +24 dB），錄音、監聽與電平表都會一起變大；<b>削波紅燈亮起代表太大聲會破音，請把增益調低一點</b>。無損檔比較大，約 <b>8.6 MB／分鐘</b>（3 分鐘約 26 MB），上傳雲端前請留意網路與容量。</p>
     <div class="row">
       <button class="btn primary" id="btnMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>開啟麥克風</button>
       <select class="txt grow" id="micDevice" aria-label="選擇麥克風裝置"><option value="">預設麥克風（開啟後可選裝置）</option></select>
     </div>
     <div class="row" style="margin-top:8px">
-      <span class="hint">輸入電平</span>
+      <label class="gainCtl" for="micGainDb">錄音輸入增益
+        <input type="range" id="micGainDb" min="0" max="24" step="0.5" value="6" aria-label="錄音輸入增益，0 到 +24 dB">
+        <span class="gainVal" id="micGainVal">+6.0 dB（約 2.0 倍）</span>
+      </label>
+      <span class="hint">0～+24 dB，預設 +6 dB；設定會存在這台裝置，下次打開自動套用。</span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="hint">輸入電平（增益後）</span>
       <div class="meter"><i id="levelBar"></i></div>
+      <span class="clipLed" id="clipLed" aria-label="削波警告燈">削波</span>
       <label class="switch"><input type="checkbox" id="monitorOn"> 監聽自己的聲音</label>
       <label class="switch"><input type="checkbox" id="echoCancel"> 回音消除</label>
       <label class="switch"><input type="checkbox" id="noiseSupp"> 降噪</label>
@@ -353,7 +369,7 @@ body{font-size:16px}
   <details class="panel">
     <summary>使用說明（第一次錄先看這裡）</summary>
     <ol>
-      <li><b>戴上耳機</b>，按「開啟麥克風」並允許授權，對著麥克風唱兩句看電平表有沒有動（不要衝到最右邊紅色）。</li>
+      <li><b>戴上耳機</b>，按「開啟麥克風」並允許授權，用最用力唱的那句試音：電平表（增益後）衝到約 70～85% 最剛好；太小就拉高「錄音輸入增益」，<b>削波紅燈亮起就調低</b>，不然錄出來會破音。</li>
       <li>確認專案名稱、速度 BPM、拍號。大家要用<b>同一個 BPM 與鳴槍倒數小節數</b>，起始點才會一致。</li>
       <li>在自己那軌按 <b>● 待錄</b>（或直接按該軌的錄音），聽完倒數嗶聲（第一拍是高音）就開唱；其他人的軌會同時播放，隨時可用 M / S 開關想聽的人。</li>
       <li>唱完按「■ 停止」，無損 WAV（48kHz／24-bit）自動存進那一軌並<b>自動上傳樂團 Google 雲端</b>（未登入先排隊、登入後補傳），音軌檔案自動命名為「日期｜當日版本」（例如 2026-12-28｜v1.wav），放在團員自己的資料夾，同一天再錄自動變 v2、v3。無損檔約 8.6 MB／分鐘。</li>
@@ -425,7 +441,29 @@ let project=null;           // {id,name,bpm,beatsPerBar,tracks:[...]}
 let armedId=null;
 let audioCtx=null, masterGain=null;
 let playback=null;          // {sources,nodes:Map,musicStart,raf,metroTimer,recording,recTrackId}
-let micStream=null, micSource=null, micAnalyser=null, monitorGain=null, levelRaf=null;
+let micStream=null, micSource=null, micGain=null, micAnalyser=null, monitorGain=null, levelRaf=null;
+let micGainDb=6; // 錄音輸入增益（dB），預設 +6（約 2 倍），存 IndexedDB settings
+let clipHoldUntil=0;
+const MIC_GAIN_MIN_DB=0, MIC_GAIN_MAX_DB=24, MIC_GAIN_DEFAULT_DB=6, CLIP_PEAK=0.98;
+function clampMicGainDb(db){db=Number(db);if(!isFinite(db))db=MIC_GAIN_DEFAULT_DB;return Math.min(MIC_GAIN_MAX_DB,Math.max(MIC_GAIN_MIN_DB,db));}
+function micGainLinear(db){return Math.pow(10,clampMicGainDb(db)/20);} // dB -> 線性倍率：+6≈1.995、+12≈3.981、+24≈15.849
+function micInputNode(){return micGain||micSource;} // 增益後節點：電平表/監聽/錄音器都接這裡
+function updateMicGainUI(){
+  const slider=$("micGainDb"),val=$("micGainVal");
+  if(slider)slider.value=String(micGainDb);
+  if(val)val.textContent="+"+micGainDb.toFixed(1)+" dB（約 "+micGainLinear(micGainDb).toFixed(1)+" 倍）";
+}
+let micGainSaveTimer=null;
+function persistMicGainDb(){
+  clearTimeout(micGainSaveTimer);
+  micGainSaveTimer=setTimeout(()=>{idb("settings","readwrite",st=>st.put(micGainDb,"micGainDb")).catch(()=>{});},250);
+}
+function setMicGainDb(db,save){
+  micGainDb=clampMicGainDb(db);
+  updateMicGainUI();
+  if(micGain&&audioCtx)micGain.gain.setTargetAtTime(micGainLinear(micGainDb),audioCtx.currentTime,0.02);
+  if(save!==false)persistMicGainDb();
+}
 let pcmRecorder=null; // 無損 PCM 錄音器 {track,chunks,sampleLength,node,silentGain,mode,startAt,stopping}
 const bufferCache=new Map(); // trackId -> AudioBuffer
 
@@ -721,17 +759,23 @@ async function openMic(){
     if(micStream)micStream.getTracks().forEach(t=>t.stop());
     micStream=stream;
     if(micSource)try{micSource.disconnect();}catch(e){}
+    if(micGain)try{micGain.disconnect();}catch(e){}
+    if(monitorGain)try{monitorGain.disconnect();}catch(e){}
     micSource=audioCtx.createMediaStreamSource(stream);
+    // 訊號鏈：麥克風 -> 輸入增益 -> 電平表 / 監聽 / 無損錄音器（三邊同為增益後聲音）
+    micGain=audioCtx.createGain();
+    micGain.gain.value=micGainLinear(micGainDb);
+    micSource.connect(micGain);
     micAnalyser=audioCtx.createAnalyser();micAnalyser.fftSize=512;
-    micSource.connect(micAnalyser);
+    micGain.connect(micAnalyser);
     monitorGain=audioCtx.createGain();
     monitorGain.gain.value=$("monitorOn").checked?0.9:0;
-    micSource.connect(monitorGain);monitorGain.connect(masterGain);
+    micGain.connect(monitorGain);monitorGain.connect(masterGain);
     const st=(stream.getAudioTracks()[0]&&stream.getAudioTracks()[0].getSettings)?stream.getAudioTracks()[0].getSettings():{};
     const proc=[st.echoCancellation?"回音消除開":null,st.noiseSuppression?"降噪開":null,st.autoGainControl?"自動增益開":null].filter(Boolean);
     $("micStatus").innerHTML="麥克風已開啟 <b style='color:var(--teal)'>●</b> 無損 WAV 48kHz／24-bit 單聲道，約 8.6 MB／分鐘"+
       (audioCtx.sampleRate!==48000?"（裝置取樣率 "+audioCtx.sampleRate+"Hz，存檔時轉 48kHz）":"")+
-      (proc.length?"；目前處理："+proc.join("、"):"；原音模式（處理全關）")+"。戴好耳機就可以錄了。";
+      (proc.length?"；目前處理："+proc.join("、"):"；原音模式（處理全關）")+"；輸入增益 +"+micGainDb.toFixed(1)+" dB。戴好耳機就可以錄了，削波紅燈亮起請調低增益。";
     await listMicDevices();
     ensureRecWorklet(); // 預載無損錄音 worklet，避免鳴槍時才載入造成開頭缺樣本
     startLevelMeter();
@@ -762,7 +806,12 @@ function startLevelMeter(){
     if(!micAnalyser)return;
     micAnalyser.getByteTimeDomainData(data);
     let peak=0;for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]-128)/128);
-    $("levelBar").style.width=Math.min(100,peak*130)+"%";
+    // analyser 接在增益節點後，顯示的是實際錄進 WAV 的電平；100% = 滿刻度
+    $("levelBar").style.width=Math.min(100,peak*100)+"%";
+    const now=performance.now();
+    if(peak>=CLIP_PEAK)clipHoldUntil=now+1200; // 紅燈保持 1.2 秒，短暫爆音也看得到
+    const led=$("clipLed");
+    if(led)led.classList.toggle("on",now<clipHoldUntil);
     levelRaf=requestAnimationFrame(draw);
   };
   draw();
@@ -860,7 +909,7 @@ async function startRecorder(track,startAt){
       rec.node=node;rec.mode="worklet";
       node.port.onmessage=e=>push(e.data);
       node.port.postMessage({type:"start",startAt});
-      micSource.connect(node);
+      micInputNode().connect(node);
       // worklet 需要接到 destination 才會被拉動，用 0 音量避免回授
       rec.silentGain=audioCtx.createGain();rec.silentGain.gain.value=0;
       node.connect(rec.silentGain);rec.silentGain.connect(audioCtx.destination);
@@ -878,7 +927,7 @@ async function startRecorder(track,startAt){
     const skip=Math.max(0,Math.round((startAt-blockStart)*audioCtx.sampleRate));
     if(skip<input.length)push(input.slice(skip));
   };
-  micSource.connect(node);
+  micInputNode().connect(node);
   rec.silentGain=audioCtx.createGain();rec.silentGain.gain.value=0;
   node.connect(rec.silentGain);rec.silentGain.connect(audioCtx.destination);
 }
@@ -891,7 +940,7 @@ function finishRecorder(){
     await new Promise(r=>setTimeout(r,120));
     rec.stopping=true;
     try{if(rec.node&&rec.node.port)rec.node.port.postMessage({type:"stop"});}catch(e){}
-    try{if(micSource&&rec.node)micSource.disconnect(rec.node);}catch(e){}
+    try{const inp=micInputNode();if(inp&&rec.node)inp.disconnect(rec.node);}catch(e){}
     try{if(rec.node)rec.node.disconnect();}catch(e){}
     try{if(rec.silentGain)rec.silentGain.disconnect();}catch(e){}
     if(pcmRecorder===rec)pcmRecorder=null;
@@ -1679,6 +1728,9 @@ function bindEvents(){
   });
   $("btnMixdown").addEventListener("click",mixdown);
   $("btnMic").addEventListener("click",openMic);
+  $("micGainDb").addEventListener("input",e=>setMicGainDb(e.target.value));
+  $("micGainDb").addEventListener("change",e=>{setMicGainDb(e.target.value,false);
+    idb("settings","readwrite",st=>st.put(micGainDb,"micGainDb")).catch(()=>{});});
   $("micDevice").addEventListener("change",()=>{if(micStream)openMic();});
   $("echoCancel").addEventListener("change",()=>{if(micStream)openMic();});
   $("noiseSupp").addEventListener("change",()=>{if(micStream)openMic();});
@@ -1713,7 +1765,10 @@ async function init(){
   bindEvents();
   loadCloudQueue().then(()=>processCloudQueue());
   project=defaultProject("main");teamProjects.main=project;updateTeamTabs();
+  updateMicGainUI();
   try{
+    const savedGain=await idb("settings","readonly",st=>st.get("micGainDb"));
+    if(savedGain!==undefined&&savedGain!==null)setMicGainDb(savedGain,false);
     const cid=await idb("settings","readonly",st=>st.get("googleClientId"));
     $("clientId").value=(cid===undefined||cid===null)?DEFAULT_GOOGLE_CLIENT_ID:cid;
     const bf=await idb("settings","readonly",st=>st.get("bandFolder"));
