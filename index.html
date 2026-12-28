@@ -194,8 +194,8 @@ body{font-size:16px}
 
 @media (prefers-reduced-motion:reduce){.tbtn.rec.live{animation:none}.progress i{transition:none}}
 
-.teamTabs{display:flex;gap:10px;margin:14px 0 4px}
-.teamTab{flex:1;display:flex;align-items:center;gap:10px;justify-content:center;padding:14px 10px;border-radius:16px;border:2px solid var(--line,#333);background:rgba(255,255,255,.04);color:inherit;font-size:19px;font-weight:900;cursor:pointer;min-height:58px}
+.teamTabs{display:flex;gap:10px;margin:14px 0 4px;position:relative;z-index:40}
+.teamTab{flex:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto;position:relative;z-index:41;display:flex;align-items:center;gap:10px;justify-content:center;padding:14px 10px;border-radius:16px;border:2px solid var(--line,#333);background:rgba(255,255,255,.04);color:inherit;font-size:19px;font-weight:900;cursor:pointer;min-height:58px}
 .teamTab small{display:block;font-size:12px;font-weight:600;opacity:.75}
 .teamTab svg{width:26px;height:26px;flex:0 0 auto}
 .teamTab.main{border-color:#ff5a4e55}.teamTab.sub{border-color:#60a5fa55}
@@ -214,8 +214,8 @@ body{font-size:16px}
   </header>
 
   <div class="teamTabs" role="tablist" aria-label="主團副團切換">
-    <button class="teamTab main active" id="tabMain" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l2.2 4.8L19.5 9l-3.8 3.6.9 5.2L12 15.3l-4.6 2.5.9-5.2L4.5 9l5.3-1.2z"/></svg><span>主團<small>丁香・蒼鴞・班尼・麥獅・汪歐・庫諾</small></span></button>
-    <button class="teamTab sub" id="tabSub" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><span>副團<small>羅夏・史蒂諾斯・傑德・恢恢・羽狐・慕提</small></span></button>
+    <button type="button" class="teamTab main active" id="tabMain" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l2.2 4.8L19.5 9l-3.8 3.6.9 5.2L12 15.3l-4.6 2.5.9-5.2L4.5 9l5.3-1.2z"/></svg><span>主團<small>丁香・蒼鴞・班尼・麥獅・汪歐・庫諾</small></span></button>
+    <button type="button" class="teamTab sub" id="tabSub" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><span>副團<small>羅夏・史蒂諾斯・傑德・恢恢・羽狐・慕提</small></span></button>
   </div>
   <p class="hint" style="margin:6px 2px">目前團別：<span class="teamBadge main" id="teamBadge">主團</span>　主團與副團的音軌、錄音、專案與雲端資料夾完全分開儲存，切換不會混在一起。</p>
 
@@ -511,11 +511,12 @@ function projectMeta(p){
 let saveTimer=null;
 function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{await saveProject(false);queueProjectSync(project);},700);}
 async function saveProject(announce,opts){
-  if(!project)return;
-  syncHeaderToProject();
-  await idb("projects","readwrite",st=>st.put(projectMeta(project)));
-  await idb("settings","readwrite",st=>st.put(project.id,"lastProjectId:"+project.team));
-  teamProjects[project.team]=project;
+  const proj=(opts&&opts.project)||project;
+  if(!proj)return;
+  if(proj===project)syncHeaderToProject();
+  await idb("projects","readwrite",st=>st.put(projectMeta(proj)));
+  await idb("settings","readwrite",st=>st.put(proj.id,"lastProjectId:"+proj.team));
+  teamProjects[proj.team]=proj;
   const now=new Date();
   $("saveStatus").innerHTML="已儲存 <b>"+now.toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+"</b>";
   await refreshProjectList();
@@ -1598,9 +1599,15 @@ function updateTeamTabs(){
 async function switchTeam(team){
   if(team===currentTeam||!TEAMS[team])return;
   stopAll();
-  if(project){syncHeaderToProject();teamProjects[currentTeam]=project;await saveProject(false);}
+  const prevTeam=currentTeam, prevProject=project;
+  if(prevProject){try{syncHeaderToProject();}catch(e){} teamProjects[prevTeam]=prevProject;}
+  // 先切換畫面再背景儲存，避免 IndexedDB 卡住時按鈕看起來沒反應（iOS 曾發生）
   currentTeam=team;updateTeamTabs();bufferCache.clear();armedId=null;
-  if(teamProjects[team]){
+  if(prevProject)saveProject(false,{project:prevProject}).catch(()=>{});
+  project=teamProjects[team]||defaultProject(team);teamProjects[team]=project;
+  syncProjectToHeader();renderTracks();
+  try{
+  if(teamProjects[team]&&prevProject!==teamProjects[team]){
     project=teamProjects[team];
     syncProjectToHeader();renderTracks();await refreshProjectList();
   }else{
@@ -1612,6 +1619,7 @@ async function switchTeam(team){
   }
   if(gToken)refreshCloudList();
   toast("已切換到"+teamLabel(team)+"，音軌與專案獨立顯示");
+  }catch(e){syncProjectToHeader();renderTracks();}
 }
 
 /* ================= events & init ================= */
