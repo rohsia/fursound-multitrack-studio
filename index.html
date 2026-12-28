@@ -311,10 +311,13 @@ body{font-size:16px}
 
   <!-- google drive -->
   <section class="panel">
-    <h2>Google Drive 雲端<span class="en">GOOGLE DRIVE</span></h2>
-    <p class="sub">登入你的 Google 帳號後，專案會上傳到你自己雲端硬碟的「FurSound 多音軌錄音室」資料夾（每首歌一個子資料夾，含 project.json 與各軌音檔），可以分享給團員接力下載、錄完再上傳。第一次使用要先完成下方的一次性設定，拿到 Client ID 填進來；沒填之前，本機錄音功能完全照常。</p>
+    <h2>樂團 Google 雲端<span class="en">BAND GOOGLE DRIVE</span></h2>
+    <p class="sub">所有專案統一存在<b>樂團 Google 帳號</b>的共用資料夾裡（不是個人帳號），底下自動分「主團／副團」子資料夾，每首歌一個子資料夾（含 project.json 與各軌音檔）。團員用自己的 Google 帳號登入本頁即可接力下載、錄完再上傳。第一次使用要先完成下方的一次性設定；沒填之前，本機錄音功能完全照常。</p>
     <div class="row">
       <input class="txt grow" id="clientId" placeholder="Google OAuth Client ID（xxxx.apps.googleusercontent.com）" aria-label="Google OAuth Client ID" autocomplete="off">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input class="txt grow" id="bandFolder" placeholder="樂團共用資料夾連結或 ID（drive.google.com/drive/folders/…）" aria-label="樂團共用資料夾連結或 ID" autocomplete="off">
       <button class="btn" id="btnSaveClient">儲存設定</button>
     </div>
     <div class="row" style="margin-top:8px">
@@ -323,7 +326,7 @@ body{font-size:16px}
       <span class="status" id="googleStatus">尚未登入</span>
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="btn coral" id="btnUpload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>上傳目前專案到 Drive</button>
+      <button class="btn coral" id="btnUpload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>上傳目前專案到樂團雲端</button>
       <select class="txt grow" id="cloudList" aria-label="雲端專案清單"><option value="">（登入後按「重新整理雲端清單」）</option></select>
       <button class="btn" id="btnCloudRefresh" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg>重新整理雲端清單</button>
       <button class="btn" id="btnDownload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6 10l6 6 6-6M4 20h16"/></svg>下載開啟</button>
@@ -334,7 +337,7 @@ body{font-size:16px}
       <button class="btn" id="btnShare" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.8 7.2M8.2 13.2l7.6 3.6"/></svg>分享</button>
       <button class="btn" id="btnCopyLink" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5"/></svg>複製分享連結</button>
     </div>
-    <p class="hint" id="cloudStatus">協作方式：你上傳後分享資料夾給團員 → 團員在自己裝置開啟本頁、登入 Google、下載專案 → 錄好自己的軌 → 再按上傳覆蓋。同一時間不要兩個人同時上傳同一首歌，避免互相覆蓋。</p>
+    <p class="hint" id="cloudStatus">協作方式：專案都在樂團共用資料夾裡（主團／副團分開）→ 團員在自己裝置開啟本頁、登入 Google、下載專案 → 錄好自己的軌 → 再按上傳覆蓋。同一時間不要兩個人同時上傳同一首歌，避免互相覆蓋。</p>
   </section>
 
   <!-- help -->
@@ -357,19 +360,22 @@ body{font-size:16px}
   </details>
 
   <details class="panel">
-    <summary>Google Drive 一次性設定（約 5 分鐘，只做一次）</summary>
-    <p class="sub">需要一個免費的 Google Cloud 專案來發「通行證」（OAuth Client ID）。不用綁卡、不用付費；Client ID 本身不是密鑰，可以公開填在上面的欄位，<b>不要把任何密鑰（Client Secret）貼到聊天或本頁</b>。</p>
+    <summary>樂團 Google 雲端一次性設定（約 5 分鐘，只做一次）</summary>
+    <p class="sub">先用<b>樂團 Google 帳號</b>準備共用資料夾，再建免費的 Google Cloud 專案發「通行證」（OAuth Client ID）。不用綁卡、不用付費；Client ID 本身不是密鑰，可以公開填在上面的欄位，<b>不要把任何密鑰（Client Secret）貼到聊天或本頁</b>。</p>
     <ol>
-      <li>到 <code>console.cloud.google.com</code> 登入 Google 帳號，左上角建立新專案，名稱隨意（例如 FurSound Studio）。</li>
+      <li><b>建共用資料夾</b>：登入樂團 Google 帳號，開 Google 雲端硬碟，新增資料夾（例如「FurSound 多音軌錄音室」）。</li>
+      <li><b>分享給團員</b>：右鍵該資料夾 → 共用 → 把每位團員的 Google 信箱加進去，權限選「編輯者」，這樣大家才能上傳自己的軌。</li>
+      <li><b>複製資料夾連結</b>：右鍵資料夾 → 複製連結，整串貼到上方「樂團共用資料夾連結或 ID」欄位，按「儲存設定」。之後所有專案都會存進這個資料夾，底下自動分主團／副團。</li>
+      <li>到 <code>console.cloud.google.com</code>（建議用樂團帳號登入），左上角建立新專案，名稱隨意（例如 FurSound Studio）。</li>
       <li>左側選單「API 和服務 → 程式庫」，搜尋 <b>Google Drive API</b>，按「啟用」。</li>
       <li>「API 和服務 → OAuth 同意畫面」：使用者類型選「外部」，填 App 名稱與你的信箱，其他欄位可留白，一路儲存。</li>
-      <li>在同意畫面的「測試使用者」加入你和團員的 Google 信箱（App 未發布前，只有測試使用者能登入；之後想開放給所有人再送審發布）。</li>
+      <li>在同意畫面的「測試使用者」加入樂團帳號和所有團員的 Google 信箱（App 未發布前，只有測試使用者能登入；之後想開放給所有人再送審發布）。</li>
       <li>「API 和服務 → 憑證 → 建立憑證 → OAuth 用戶端 ID」：應用程式類型選「<b>網頁應用程式</b>」。</li>
       <li>「已授權的 JavaScript 來源」填入你開啟本頁的網址來源（只有協定+網域，不要加路徑），例如本頁若在 <code>https://example.com/xxx</code> 就填 <code>https://example.com</code>。本機測試可加 <code>http://localhost</code>。之後換網址開啟，要回來補加新來源。</li>
       <li>建立後複製顯示的 <b>Client ID</b>（結尾是 <code>.apps.googleusercontent.com</code>），貼到上方欄位按「儲存設定」，再按「使用 Google 登入」。</li>
-      <li>登入時 Google 會詢問是否允許本頁存取它在你雲端硬碟建立的檔案（drive.file 權限，只能碰本頁建立的檔案，看不到你其他私人檔案），按允許即可。</li>
+      <li>登入時 Google 會詢問是否允許本頁存取雲端硬碟檔案。因為要寫入樂團的共用資料夾（不是本頁自己建的），需要完整的 Drive 權限，按允許即可；本頁只會讀寫共用資料夾裡的專案，不會動其他檔案。</li>
     </ol>
-    <p class="hint">團員那邊：只要你把他們的信箱加進「測試使用者」，並把同一個 Client ID 給他們填（或你先填好再分享頁面），他們就能登入下載你分享的專案資料夾。</p>
+    <p class="hint">團員那邊：把他們的信箱加進「測試使用者」並分享共用資料夾（編輯者），再把同一個 Client ID 與共用資料夾連結給他們填，他們用自己的帳號登入就能下載、上傳樂團雲端裡的專案。</p>
   </details>
 
   <p class="hint" style="text-align:center;margin-top:18px">FurSound Rhythm · 獸出有音人聲樂團 — 敬祝 我們還有音樂</p>
@@ -1055,7 +1061,14 @@ async function mixdown(){
 
 /* ================= Google Drive ================= */
 let gToken=null,tokenClient=null,lastCloudFolderId=null,lastCloudLink="";
-const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file";
+const DRIVE_SCOPE="https://www.googleapis.com/auth/drive";
+function bandFolderId(){
+  const v=$("bandFolder").value.trim();
+  if(!v)return "";
+  const m=v.match(/\/folders\/([A-Za-z0-9_-]+)/)||v.match(/[?&]id=([A-Za-z0-9_-]+)/);
+  if(m)return m[1];
+  return /^[A-Za-z0-9_-]{10,}$/.test(v)?v:"";
+}
 function setCloudEnabled(on){
   ["btnUpload","btnCloudRefresh","btnDownload","btnShare","btnCopyLink","btnGoogleLogout"]
     .forEach(id=>{$(id).disabled=!on;});
@@ -1120,7 +1133,8 @@ async function uploadToDrive(){
   try{
     $("cloudStatus").textContent="上傳中…";
     const {files}=await projectFiles();
-    const rootId=await findOrCreateFolder("FurSound 多音軌錄音室",null);
+    const rootId=bandFolderId();
+    if(!rootId)throw new Error("先把樂團共用資料夾連結貼到上方欄位並儲存設定");
     const teamFolderId=await findOrCreateFolder(teamLabel(project.team),rootId);
     const projFolderId=await findOrCreateFolder(safeName(project.name),teamFolderId);
     const tracksFolderId=await findOrCreateFolder("tracks",projFolderId);
@@ -1131,19 +1145,20 @@ async function uploadToDrive(){
     lastCloudFolderId=projFolderId;
     const r=await driveFetch("https://www.googleapis.com/drive/v3/files/"+projFolderId+"?fields=id,webViewLink");
     lastCloudLink=(await r.json()).webViewLink||"";
-    $("cloudStatus").innerHTML="已上傳「"+teamLabel(project.team)+"／"+esc(project.name)+"」到 Google Drive <b style='color:var(--teal)'>✓</b> 現在可以分享給團員了。";
-    toast("已上傳到 Google Drive");
+    $("cloudStatus").innerHTML="已上傳「"+teamLabel(project.team)+"／"+esc(project.name)+"」到樂團 Google 雲端 <b style='color:var(--teal)'>✓</b> 現在可以分享給團員了。";
+    toast("已上傳到樂團雲端");
     refreshCloudList();
   }catch(e){$("cloudStatus").textContent="上傳失敗："+e.message;}
 }
 async function refreshCloudList(){
   if(!gToken)return;
   try{
-    const roots=await driveList("name='FurSound 多音軌錄音室' and mimeType='application/vnd.google-apps.folder' and trashed=false");
     const sel=$("cloudList");sel.innerHTML="";
-    if(!roots.length){sel.innerHTML='<option value="">（雲端尚無專案，先上傳一個）</option>';return;}
-    const teamFolders=await driveList("name='"+teamLabel(currentTeam)+"' and '"+roots[0].id+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
-    const parentId=teamFolders.length?teamFolders[0].id:roots[0].id;
+    const rootId=bandFolderId();
+    if(!rootId){sel.innerHTML='<option value="">（先填樂團共用資料夾連結）</option>';return;}
+    const teamFolders=await driveList("name='"+teamLabel(currentTeam)+"' and '"+rootId+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    if(!teamFolders.length){sel.innerHTML='<option value="">（'+teamLabel(currentTeam)+'雲端尚無專案，先上傳一個）</option>';return;}
+    const parentId=teamFolders[0].id;
     const folders=(await driveList("'"+parentId+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false"))
       .filter(f=>f.name!=="主團"&&f.name!=="副團");
     if(!folders.length){sel.innerHTML='<option value="">（雲端尚無專案，先上傳一個）</option>';return;}
@@ -1285,8 +1300,8 @@ function bindEvents(){
     if(e.target.checked)toast("監聽已開 — 請確認戴著耳機，避免回授");
   });
   $("btnSaveClient").addEventListener("click",async()=>{
-    await idb("settings","readwrite",st=>st.put($("clientId").value.trim(),"googleClientId"));
-    toast("Client ID 已儲存到這台裝置");
+    await idb("settings","readwrite",st=>{st.put($("clientId").value.trim(),"googleClientId");st.put($("bandFolder").value.trim(),"bandFolder");});
+    toast("雲端設定已儲存到這台裝置");
   });
   $("btnGoogleLogin").addEventListener("click",googleLogin);
   $("btnGoogleLogout").addEventListener("click",()=>{
@@ -1310,6 +1325,8 @@ async function init(){
   try{
     const cid=await idb("settings","readonly",st=>st.get("googleClientId"));
     if(cid)$("clientId").value=cid;
+    const bf=await idb("settings","readonly",st=>st.get("bandFolder"));
+    if(bf)$("bandFolder").value=bf;
     const lastId=await idb("settings","readonly",st=>st.get("lastProjectId:main"))||await idb("settings","readonly",st=>st.get("lastProjectId"));
     if(lastId&&await loadProjectById(lastId)){await refreshProjectList();return;}
   }catch(e){}
