@@ -1,0 +1,1723 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>FurSound 多音軌雲端錄音室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{
+  --bg:#0a1214; --panel:#121d20; --panel2:#18262a; --line:#26393e;
+  --ink:#f2f7f6; --mut:#9db8b4; --coral:#ff5a4e; --teal:#2dd4bf; --yel:#ffd166; --vio:#a78bfa;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans TC",system-ui,sans-serif;
+  background-image:linear-gradient(rgba(45,212,191,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(45,212,191,.045) 1px,transparent 1px);
+  background-size:44px 44px;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select{font:inherit;color:inherit}
+button{min-height:38px;cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:14px 14px 60px}
+/* ---------- header / transport ---------- */
+.hero{padding:18px 2px 6px}
+.hero .kicker{font-family:Archivo,sans-serif;letter-spacing:.18em;font-size:12px;color:var(--teal);font-weight:800}
+.hero h1{margin:4px 0 4px;font-size:clamp(26px,6vw,40px);font-weight:900;line-height:1.15}
+.hero h1 .slant{display:inline-block;transform:skewX(-8deg);color:var(--coral)}
+.hero p{margin:0;color:var(--mut);font-size:14px;line-height:1.6}
+.transport{position:sticky;top:0;z-index:30;background:rgba(10,18,20,.94);backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin:14px 0}
+.trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tbtn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 16px;font-weight:700;font-size:15px}
+.tbtn:active{transform:translateY(1px)}
+.tbtn.play{background:var(--teal);color:#06231f;border-color:var(--teal)}
+.tbtn.rec{background:var(--coral);color:#fff;border-color:var(--coral)}
+.tbtn.rec.live{animation:pulse 1s infinite}
+@keyframes pulse{50%{filter:brightness(1.45)}}
+.clock{font-family:Archivo,sans-serif;font-size:22px;font-weight:800;min-width:118px;text-align:center}
+.clock small{display:block;font-size:10px;color:var(--mut);letter-spacing:.14em;font-weight:600}
+.countflash{font-family:Archivo,sans-serif;font-size:22px;font-weight:800;color:var(--yel);min-width:44px;text-align:center}
+.field{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.field input,.field select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 8px;min-height:38px}
+.field input[type=number]{width:72px}
+.switch{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);padding:6px 2px;cursor:pointer}
+.switch input{width:20px;height:20px;accent-color:var(--teal)}
+.progress{height:6px;background:var(--panel2);border-radius:99px;margin-top:10px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--coral));transition:width .1s linear}
+/* ---------- panels ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0}
+.panel h2{margin:0 0 4px;font-size:17px;font-weight:900}
+.panel h2 .en{font-family:Archivo,sans-serif;font-size:11px;letter-spacing:.16em;color:var(--teal);margin-left:8px}
+.panel .sub{color:var(--mut);font-size:13px;line-height:1.65;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px}
+.btn.primary{background:var(--teal);color:#06231f;border-color:var(--teal)}
+.btn.coral{background:var(--coral);color:#fff;border-color:var(--coral)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.txt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:38px}
+.txt.grow{flex:1 1 180px;min-width:0}
+select.txt{max-width:100%}
+.hint{font-size:12.5px;color:var(--mut);line-height:1.65}
+.warn{color:var(--yel)}
+.meter{height:14px;background:#0a1416;border:1px solid var(--line);border-radius:99px;overflow:hidden;flex:1 1 140px;min-width:110px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal) 60%,var(--yel) 85%,var(--coral))}
+/* ---------- tracks ---------- */
+.track{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin:10px 0}
+.track.armed{border-color:var(--coral);box-shadow:0 0 0 1px var(--coral)}
+.track.soloed{border-color:var(--yel)}
+.thead{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.dot{width:14px;height:14px;border-radius:4px;flex:none;transform:rotate(45deg)}
+.tname{background:transparent;border:1px solid transparent;border-radius:8px;font-weight:900;font-size:16px;padding:6px 8px;width:150px;min-width:0}
+.tname:focus{border-color:var(--line);background:var(--panel2);outline:none}
+.tpart{width:64px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;font-weight:700}
+.tdur{font-family:Archivo,sans-serif;font-size:12px;color:var(--mut)}
+.spacer{flex:1}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:8px;min-width:40px;padding:6px 10px;font-weight:800;font-size:13px}
+.chip.on-m{background:var(--yel);color:#3a2a00;border-color:var(--yel)}
+.chip.on-s{background:var(--teal);color:#06231f;border-color:var(--teal)}
+.chip.on-r{background:var(--coral);color:#fff;border-color:var(--coral)}
+.chip.danger{color:#ff9a92}
+.chip.cloud-synced{color:var(--teal);border-color:var(--teal)}
+.chip.cloud-pending{color:#3a2a00;background:var(--yel);border-color:var(--yel)}
+.chip.cloud-uploading{color:#06231f;background:var(--teal);border-color:var(--teal)}
+.chip.cloud-failed{color:#fff;background:var(--coral);border-color:var(--coral)}
+.cloudBanner{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;border:2px solid var(--yel);background:rgba(255,209,102,.14);font-weight:800;line-height:1.6}
+.cloudBanner.show{display:block}
+.cloudBanner.ok{border-color:var(--teal);background:rgba(45,212,191,.12)}
+.wavewrap{position:relative;margin:8px 0 4px;background:#0a1416;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:pan-y;cursor:ew-resize}
+.wavewrap canvas{display:block;width:100%;height:56px}
+.waveempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12.5px;pointer-events:none;padding:0 10px;text-align:center}
+.tctl{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:6px}
+.ctl{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--mut)}
+.ctl input[type=range]{width:104px;accent-color:var(--teal);height:32px}
+.ctl .val{font-family:Archivo,sans-serif;font-size:12px;min-width:52px;color:var(--ink)}
+.ctl input[type=number]{width:74px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;min-height:34px}
+/* ---------- misc ---------- */
+details.panel summary{cursor:pointer;font-weight:900;font-size:16px;padding:4px 0;min-height:36px}
+details.panel ol,details.panel ul{line-height:1.85;font-size:14px;color:#d7e6e3;padding-left:22px}
+details.panel code{background:var(--panel2);padding:1px 6px;border-radius:6px;font-size:12.5px;word-break:break-all}
+#toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);
+  background:#e8f6f3;color:#0a2420;font-weight:700;font-size:14px;padding:11px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.status{font-size:13px;color:var(--mut)}
+.status b{color:var(--teal)}
+
+/* DAW timeline + mixer */
+.timeline{background:#0a1416;border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px 4px;margin:12px 0 2px}
+.timeline .tl-head{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.14em;color:var(--mut);font-family:Archivo,sans-serif;font-weight:700}
+#ruler{display:block;width:100%;height:44px}
+.mixer{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.strip{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.sname{font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spart{font-family:Archivo,sans-serif;font-size:11px;font-weight:800;letter-spacing:.1em}
+.fader{writing-mode:vertical-lr;direction:rtl;width:36px;height:110px;accent-color:var(--coral);margin:6px auto 2px;display:block}
+.sval{font-family:Archivo,sans-serif;font-size:12px;color:var(--mut)}
+.sbtns{display:flex;gap:4px;justify-content:center;margin-top:5px}
+.sbtns .chip{min-width:30px;padding:4px 6px;min-height:34px}
+.clock{color:var(--yel);text-shadow:0 0 12px rgba(255,209,102,.35)}
+@media (max-width:560px){
+  .tname{width:118px}
+  .ctl input[type=range]{width:86px}
+  .clock{min-width:96px;font-size:19px}
+  .tbtn{padding:8px 12px}
+}
+
+/* ===== 圖形化介面 v0.1.1：大字體、高對比、圖示化 ===== */
+:root{--mut:#c3d8d4;--line:#3a555c;--panel:#16242a;--panel2:#1e3138;
+ --pS:#ff5a4e;--pA:#f472b6;--pT:#ffd166;--pBT:#4ade80;--pB:#60a5fa;--pVP:#a78bfa}
+body{font-size:16px}
+.hero p{font-size:15.5px}
+.panel h2{font-size:20px}
+.panel .sub,.hint{font-size:14.5px}
+.btn,.tbtn{display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn svg,.tbtn svg,.chip svg{width:20px;height:20px;flex:none}
+.tbtn{min-height:54px;padding:10px 20px;font-size:17px;border-radius:12px}
+.btn{min-height:48px;padding:10px 16px;font-size:15.5px}
+.clock{font-size:36px;min-width:150px;background:#0a1416;border:1px solid var(--line);border-radius:12px;padding:4px 12px 7px}
+.clock small{display:inline-block;font-size:12.5px;letter-spacing:.06em;margin-top:3px;padding:2px 12px;border-radius:99px;background:#1e3138;color:#c3d8d4;font-weight:700}
+.clock small.st-play{background:#0d3b34;color:#5eead4}
+.clock small.st-rec{background:#4a1712;color:#fca5a5}
+.clock small.st-count{background:#453407;color:#fcd34d}
+.countflash{font-size:34px;min-width:56px}
+.field,.switch{font-size:14.5px;color:var(--ink)}
+.field input,.field select{min-height:44px;font-size:15.5px}
+.switch input{width:24px;height:24px}
+.progress{height:10px}
+.transport details.adv{margin-top:8px}
+.transport details.adv summary{cursor:pointer;font-weight:800;font-size:15px;padding:8px 2px;min-height:40px;color:var(--teal);list-style:none}
+.transport details.adv summary::-webkit-details-marker{display:none}
+.transport details.adv summary::before{content:"▸ "}
+.transport details.adv[open] summary::before{content:"▾ "}
+/* 聲部顏色圖例 */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 2px 2px}
+.legend span{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 13px 5px 8px}
+.legend i{width:16px;height:16px;border-radius:5px;display:inline-block}
+/* 音軌：左側聲部色條 */
+.track{border-left:10px solid var(--tc,#2dd4bf);padding:12px 14px}
+.tname{font-size:18px;width:160px}
+.tpart{font-size:15px;font-weight:900;color:var(--tc,#2dd4bf);border-color:var(--tc,#2dd4bf);width:70px;min-height:42px}
+.tdur{font-size:13.5px;color:var(--mut)}
+.dot{width:18px;height:18px;border-radius:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 13px;font-size:14.5px;border-radius:10px}
+.chip svg{width:17px;height:17px}
+.wavewrap canvas{height:64px}
+.waveempty{font-size:14px}
+.ctl{font-size:14px;color:var(--ink)}
+.ctl input[type=range]{width:130px;height:40px}
+.ctl .val{font-size:13.5px}
+/* 電平表：分段刻度圖形化 */
+.meter{height:20px;position:relative;background:#0a1416}
+.meter i{background:linear-gradient(90deg,#2dd4bf 55%,#ffd166 82%,#ff5a4e)}
+.meter::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(10,20,22,.85) 9px 11px);pointer-events:none}
+/* 混音台聲部色 */
+.strip{border-top:6px solid var(--tc,#2dd4bf)}
+.sname{font-size:14.5px}.spart{font-size:13px}
+.status{font-size:14px}
+@media (max-width:640px){
+  .wrap{padding:10px 10px 48px}
+  .tbtn{flex:1 1 30%;min-height:58px;font-size:18px;padding:10px 6px}
+  .clock{flex:1 1 100%;order:5;font-size:40px}
+  .countflash{order:6}
+  .btn{flex:1 1 auto}
+  .tname{width:118px;font-size:17px}
+  .chip{flex:1 1 auto;justify-content:center}
+  .ctl{flex:1 1 100%}
+  .ctl input[type=range]{flex:1;width:auto}
+  .hero h1{font-size:30px}
+}
+
+@media (prefers-reduced-motion:reduce){.tbtn.rec.live{animation:none}.progress i{transition:none}}
+
+.teamTabs{display:flex;gap:10px;margin:14px 0 4px}
+.teamTab{flex:1;display:flex;align-items:center;gap:10px;justify-content:center;padding:14px 10px;border-radius:16px;border:2px solid var(--line,#333);background:rgba(255,255,255,.04);color:inherit;font-size:19px;font-weight:900;cursor:pointer;min-height:58px}
+.teamTab small{display:block;font-size:12px;font-weight:600;opacity:.75}
+.teamTab svg{width:26px;height:26px;flex:0 0 auto}
+.teamTab.main{border-color:#ff5a4e55}.teamTab.sub{border-color:#60a5fa55}
+.teamTab.active.main{background:linear-gradient(135deg,#ff5a4e,#fb923c);color:#fff;border-color:transparent;box-shadow:0 6px 22px #ff5a4e55}
+.teamTab.active.sub{background:linear-gradient(135deg,#2563eb,#2dd4bf);color:#fff;border-color:transparent;box-shadow:0 6px 22px #2563eb55}
+.teamBadge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:800;color:#fff}
+.teamBadge.main{background:#ff5a4e}.teamBadge.sub{background:#2563eb}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker">FURSOUND RHYTHM · MULTITRACK STUDIO v0.1</div>
+    <h1>多音軌<span class="slant">雲端錄音室</span></h1>
+    <p>大家各自在家錄，鳴槍倒數對齊起始點，邊聽別人邊唱自己的聲部。錄音為<b>無損 WAV（48kHz／24-bit 單聲道）</b>，所有錄音都會<b>自動存到樂團 Google 雲端資料夾</b>（主團／副團／歌名／tracks／團員），不用手動上傳；未登入時先存本機排隊，登入後自動補傳。</p>
+  </header>
+
+  <div class="teamTabs" role="tablist" aria-label="主團副團切換">
+    <button class="teamTab main active" id="tabMain" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l2.2 4.8L19.5 9l-3.8 3.6.9 5.2L12 15.3l-4.6 2.5.9-5.2L4.5 9l5.3-1.2z"/></svg><span>主團<small>丁香・蒼鴞・班尼・麥獅・汪歐・庫諾</small></span></button>
+    <button class="teamTab sub" id="tabSub" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><span>副團<small>羅夏・史蒂諾斯・傑德・恢恢・羽狐・慕提</small></span></button>
+  </div>
+  <p class="hint" style="margin:6px 2px">目前團別：<span class="teamBadge main" id="teamBadge">主團</span>　主團與副團的音軌、錄音、專案與雲端資料夾完全分開儲存，切換不會混在一起。</p>
+
+  <!-- transport -->
+  <div class="transport" aria-label="播放控制">
+    <div class="trow">
+      <button class="tbtn play" id="btnPlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor" stroke="none"/></svg>播放</button>
+      <button class="tbtn rec" id="btnRec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/></svg>錄音</button>
+      <button class="tbtn" id="btnStop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg>停止</button>
+      <div class="clock"><span id="clock">0:00.0</span><small id="clockSub">就緒</small></div>
+      <div class="countflash" id="countFlash" aria-live="polite"></div>
+    </div>
+    <details class="adv" id="advTransport" open>
+      <summary>⚙ 進階設定：速度 / 拍號 / 鳴槍倒數 / 節拍器</summary>
+      <div class="trow" style="margin-top:6px">
+      <label class="field">速度 <input type="number" id="bpm" min="30" max="300" step="1" value="96"> BPM</label>
+      <label class="field">拍號
+        <select id="beatsPerBar"><option>2</option><option>3</option><option selected>4</option><option>6</option></select>/4
+      </label>
+      <label class="field">鳴槍倒數
+        <select id="countIn"><option value="0">關閉</option><option value="1" selected>1 小節</option><option value="2">2 小節</option></select>
+      </label>
+      <label class="switch"><input type="checkbox" id="metroOn"> 節拍器全程</label>
+      </div>
+    </details>
+    <div class="progress"><i id="progBar"></i></div>
+  </div>
+
+  <!-- project -->
+  <section class="panel">
+    <h2>專案<span class="en">PROJECT</span></h2>
+    <p class="sub">專案與音檔先自動存在這台裝置（IndexedDB），並自動同步到樂團 Google 雲端；尚未存到雲端的會明顯標示並排隊補傳。</p>
+    <div class="row">
+      <input class="txt grow" id="projName" placeholder="專案名稱，例如：Try Everything 練習版" aria-label="專案名稱">
+      <button class="btn primary" id="btnSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>儲存專案</button>
+      <button class="btn" id="btnNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新專案</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select class="txt grow" id="projList" aria-label="開啟已存專案"></select>
+      <button class="btn" id="btnOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>開啟</button>
+      <button class="btn" id="btnDelProj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>刪除此專案</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="btnExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6 10l6 6 6-6M4 20h16"/></svg>匯出專案包 (.zip)</button>
+      <button class="btn" id="btnImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>匯入專案包</button>
+      <input type="file" id="importFile" accept=".zip,application/zip" hidden>
+      <button class="btn coral" id="btnMixdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6 10l6 6 6-6M4 20h16"/></svg>匯出混音 WAV</button>
+      <span class="status" id="saveStatus"></span>
+    </div>
+  </section>
+
+  <!-- mic -->
+  <section class="panel">
+    <h2>麥克風與監聽<span class="en">MIC &amp; MONITOR</span></h2>
+    <p class="sub"><span class="warn">請戴耳機錄音</span>，不然喇叭的聲音會被麥克風收回去、還可能回授尖叫。錄音是<b>無損 WAV 48kHz／24-bit 單聲道</b>，回音消除、降噪、自動增益預設全部關閉保原音（需要時可手動打開）。無損檔比較大，約 <b>8.6 MB／分鐘</b>（3 分鐘約 26 MB），上傳雲端前請留意網路與容量。</p>
+    <div class="row">
+      <button class="btn primary" id="btnMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>開啟麥克風</button>
+      <select class="txt grow" id="micDevice" aria-label="選擇麥克風裝置"><option value="">預設麥克風（開啟後可選裝置）</option></select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="hint">輸入電平</span>
+      <div class="meter"><i id="levelBar"></i></div>
+      <label class="switch"><input type="checkbox" id="monitorOn"> 監聽自己的聲音</label>
+      <label class="switch"><input type="checkbox" id="echoCancel"> 回音消除</label>
+      <label class="switch"><input type="checkbox" id="noiseSupp"> 降噪</label>
+      <label class="switch"><input type="checkbox" id="autoGain"> 自動增益</label>
+    </div>
+    <p class="hint" id="micStatus">尚未開啟麥克風。第一次錄音時瀏覽器會跳出授權視窗，選「允許」就好；手機請用 Chrome / Safari 直接開啟本頁，內建瀏覽器可能擋麥克風。無損 WAV 約 8.6 MB／分鐘。</p>
+  </section>
+
+  <div class="timeline" aria-label="時間軸">
+    <div class="tl-head"><span>TIMELINE · 小節 / 時間</span><span id="tlInfo">鳴槍倒數後所有音軌同一起始點</span></div>
+    <canvas id="ruler"></canvas>
+  </div>
+
+  <!-- tracks -->
+  <section>
+    <div class="row" style="margin:16px 2px 2px">
+      <h2 style="margin:0;font-size:19px;font-weight:900">音軌 <span class="status" id="trackCount"></span></h2>
+      <span class="spacer"></span>
+      <button class="btn" id="btnAddTrack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新增音軌</button>
+    </div>
+    <p class="hint" style="margin:4px 2px">先在自己那軌按 <b style="color:var(--coral)">● 待錄</b>，再按上方錄音，鳴槍倒數完就開唱。錄音中隨時可以開關別人的 M（靜音）/ S（獨奏），即時生效。波形左右拖曳可微調對齊（offset ±500ms）。</p>
+    <div class="legend" aria-label="聲部顏色圖例">
+      <span><i style="background:var(--pS)"></i>S 女高音</span>
+      <span><i style="background:var(--pA)"></i>A 女低音</span>
+      <span><i style="background:var(--pT)"></i>T 男高音</span>
+      <span><i style="background:var(--pBT)"></i>BT 男中音</span>
+      <span><i style="background:var(--pB)"></i>B 男低音</span>
+      <span><i style="background:var(--pVP)"></i>VP 人聲打擊</span>
+    </div>
+    <datalist id="partList"><option value="S"></option><option value="A"></option><option value="T"></option><option value="BT"></option><option value="B"></option><option value="VP"></option><option value="主唱"></option><option value="和聲"></option></datalist>
+    <div id="trackList"></div>
+  </section>
+
+  <section class="panel">
+    <h2>混音台<span class="en">MIXER</span></h2>
+    <p class="sub">每軌推桿即時控制音量，M 靜音、S 獨奏與上方音軌同步。錄音中也能即時開關別人的聲音。</p>
+    <div class="mixer" id="mixer"></div>
+  </section>
+
+  <!-- google drive -->
+  <section class="panel">
+    <h2>樂團 Google 雲端<span class="en">BAND GOOGLE DRIVE</span></h2>
+    <p class="sub">所有專案統一存在<b>樂團 Google 帳號</b>的共用資料夾裡（不是個人帳號），底下自動分「主團／副團」子資料夾，每首歌一個子資料夾（含 project.json 與各軌音檔）。團員用自己的 Google 帳號登入本頁即可接力下載；<b>錄完一軌會自動上傳到樂團雲端，不用按上傳</b>，專案設定變更也會自動同步 project.json。未登入或未填資料夾時，錄音先存本機並排入待上傳佇列，登入／填好後自動補傳。樂團的 Client ID 與共用資料夾已內建為預設值，團員打開頁面按「使用 Google 登入」即可；需要更換時仍可修改下方欄位並儲存。</p>
+    <div class="row">
+      <input class="txt grow" id="clientId" value="794584086011-s2m3k71mn3o67jf4am22iihmmo647hp3.apps.googleusercontent.com" placeholder="Google OAuth Client ID（xxxx.apps.googleusercontent.com）" aria-label="Google OAuth Client ID" autocomplete="off">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input class="txt grow" id="bandFolder" value="https://drive.google.com/drive/folders/1v_FN5iZvdcbYyNjE3rMepEWr-5Skn8xr" placeholder="樂團共用資料夾連結或 ID（drive.google.com/drive/folders/…）" aria-label="樂團共用資料夾連結或 ID" autocomplete="off">
+      <button class="btn" id="btnSaveClient">儲存設定</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn primary" id="btnGoogleLogin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7z"/></svg>使用 Google 登入</button>
+      <button class="btn" id="btnGoogleLogout" disabled>登出</button>
+      <span class="status" id="googleStatus">尚未登入</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn coral" id="btnUpload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>立即同步全部到樂團雲端</button>
+      <select class="txt grow" id="cloudList" aria-label="雲端專案清單"><option value="">（登入後按「重新整理雲端清單」）</option></select>
+      <button class="btn" id="btnCloudRefresh" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg>重新整理雲端清單</button>
+      <button class="btn" id="btnDownload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6 10l6 6 6-6M4 20h16"/></svg>下載開啟</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input class="txt grow" id="shareEmail" type="email" placeholder="團員的 Google 信箱（分享目前專案資料夾）" aria-label="分享對象信箱">
+      <select class="txt" id="shareRole" aria-label="分享權限"><option value="writer">可編輯（能接力錄）</option><option value="reader">只能看</option></select>
+      <button class="btn" id="btnShare" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.8 7.2M8.2 13.2l7.6 3.6"/></svg>分享</button>
+      <button class="btn" id="btnCopyLink" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5"/></svg>複製分享連結</button>
+    </div>
+    <div class="cloudBanner" id="cloudBanner" role="alert"></div>
+    <p class="hint" id="cloudStatus">協作方式：錄完自動存樂團雲端（主團／副團分開），每軌會顯示已存雲端／上傳中／待上傳／失敗重試。同一時間不要兩個人同時改同一首歌，避免互相覆蓋。</p>
+  </section>
+
+  <!-- help -->
+  <details class="panel">
+    <summary>使用說明（第一次錄先看這裡）</summary>
+    <ol>
+      <li><b>戴上耳機</b>，按「開啟麥克風」並允許授權，對著麥克風唱兩句看電平表有沒有動（不要衝到最右邊紅色）。</li>
+      <li>確認專案名稱、速度 BPM、拍號。大家要用<b>同一個 BPM 與鳴槍倒數小節數</b>，起始點才會一致。</li>
+      <li>在自己那軌按 <b>● 待錄</b>（或直接按該軌的錄音），聽完倒數嗶聲（第一拍是高音）就開唱；其他人的軌會同時播放，隨時可用 M / S 開關想聽的人。</li>
+      <li>唱完按「■ 停止」，無損 WAV（48kHz／24-bit）自動存進那一軌並<b>自動上傳樂團 Google 雲端</b>（未登入先排隊、登入後補傳），音軌檔案自動命名為「日期｜當日版本」（例如 2026-12-28｜v1.wav），放在團員自己的資料夾，同一天再錄自動變 v2、v3。無損檔約 8.6 MB／分鐘。</li>
+      <li>如果某軌聽起來早了或晚了，拖曳它的波形或調整 offset 毫秒數微調對齊（正數 = 往後延，負數 = 提前）。</li>
+      <li>也可以按每軌的「上傳音檔」，把別人傳來的錄音檔放進指定音軌。</li>
+      <li>全部錄完按「匯出混音 WAV」得到成品；「匯出專案包」則是把所有分軌打包傳給別人繼續編輯。</li>
+    </ol>
+    <ul>
+      <li>監聽自己的聲音會有極小的延遲感，覺得不舒服就關掉監聽，只聽別人的軌跟唱。</li>
+      <li>手機錄音請關閉省電模式、不要切換 App，錄音中切走可能被系統中斷。</li>
+      <li>音軌上限 32 軌；同時播放很多軌時，舊手機可能會吃力，先把不聽的軌靜音。</li>
+    </ul>
+  </details>
+
+  <details class="panel">
+    <summary>樂團 Google 雲端一次性設定（約 5 分鐘，只做一次）</summary>
+    <p class="sub">先用<b>樂團 Google 帳號</b>準備共用資料夾，再建免費的 Google Cloud 專案發「通行證」（OAuth Client ID）。不用綁卡、不用付費；Client ID 本身不是密鑰，可以公開填在上面的欄位，<b>不要把任何密鑰（Client Secret）貼到聊天或本頁</b>。</p>
+    <ol>
+      <li><b>建共用資料夾</b>：登入樂團 Google 帳號，開 Google 雲端硬碟，新增資料夾（例如「FurSound 多音軌錄音室」）。</li>
+      <li><b>分享給團員</b>：右鍵該資料夾 → 共用 → 把每位團員的 Google 信箱加進去，權限選「編輯者」，這樣大家才能上傳自己的軌。</li>
+      <li><b>複製資料夾連結</b>：右鍵資料夾 → 複製連結，整串貼到上方「樂團共用資料夾連結或 ID」欄位，按「儲存設定」。之後所有專案都會存進這個資料夾，底下自動分主團／副團。</li>
+      <li>到 <code>console.cloud.google.com</code>（建議用樂團帳號登入），左上角建立新專案，名稱隨意（例如 FurSound Studio）。</li>
+      <li>左側選單「API 和服務 → 程式庫」，搜尋 <b>Google Drive API</b>，按「啟用」。</li>
+      <li>「API 和服務 → OAuth 同意畫面」：使用者類型選「外部」，填 App 名稱與你的信箱，其他欄位可留白，一路儲存。</li>
+      <li>在同意畫面的「測試使用者」加入樂團帳號和所有團員的 Google 信箱（App 未發布前，只有測試使用者能登入；之後想開放給所有人再送審發布）。</li>
+      <li>「API 和服務 → 憑證 → 建立憑證 → OAuth 用戶端 ID」：應用程式類型選「<b>網頁應用程式</b>」。</li>
+      <li>「已授權的 JavaScript 來源」填入你開啟本頁的網址來源（只有協定+網域，不要加路徑），例如本頁若在 <code>https://example.com/xxx</code> 就填 <code>https://example.com</code>。本機測試可加 <code>http://localhost</code>。之後換網址開啟，要回來補加新來源。</li>
+      <li>建立後複製顯示的 <b>Client ID</b>（結尾是 <code>.apps.googleusercontent.com</code>），貼到上方欄位按「儲存設定」，再按「使用 Google 登入」。</li>
+      <li>登入時 Google 會詢問是否允許本頁存取雲端硬碟檔案。因為要寫入樂團的共用資料夾（不是本頁自己建的），需要完整的 Drive 權限，按允許即可；本頁只會讀寫共用資料夾裡的專案，不會動其他檔案。</li>
+    </ol>
+    <p class="hint">團員那邊：把他們的信箱加進「測試使用者」並分享共用資料夾（編輯者）；Client ID 與共用資料夾連結已內建預設，他們用自己的帳號登入就能下載、上傳樂團雲端裡的專案。</p>
+  </details>
+
+  <p class="hint" style="text-align:center;margin-top:18px">FurSound Rhythm · 獸出有音人聲樂團 — 敬祝 我們還有音樂</p>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= utilities ================= */
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3200);}
+function fmtTime(s){if(!isFinite(s)||s<0)s=0;const m=Math.floor(s/60),ss=s-m*60;return m+":"+(ss<10?"0":"")+ss.toFixed(1);}
+function fmtSize(n){if(!n)return "";if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(0)+" KB";return (n/1048576).toFixed(1)+" MB";}
+const PART_COLORS={S:"#ff5a4e",A:"#f472b6",T:"#ffd166",BT:"#4ade80",B:"#60a5fa",VP:"#a78bfa"};
+function partColor(part){return PART_COLORS[String(part||"").trim().toUpperCase()]||"#2dd4bf";}
+function setStatus(text,mode){const el=$("clockSub");el.textContent=text;el.className=mode?("st-"+mode):"";}
+const ICONS={
+ arm:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>',
+ rec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>',
+ mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16 9l6 6M22 9l-6 6"/></svg>',
+ solo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="7" rx="1.5" fill="currentColor" stroke="none"/><rect x="17" y="14" width="4" height="7" rx="1.5" fill="currentColor" stroke="none"/></svg>',
+ upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>',
+ del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'};
+const COLORS=["#ff5a4e","#2dd4bf","#ffd166","#a78bfa","#60a5fa","#4ade80","#f472b6","#fb923c"];
+const TEAMS={
+ main:{key:"main",label:"主團",roster:[["丁香","S"],["蒼鴞","A"],["班尼","T"],["麥獅","BT"],["汪歐","B"],["庫諾","VP"]]},
+ sub:{key:"sub",label:"副團",roster:[["羅夏","S"],["史蒂諾斯","A"],["傑德","T"],["恢恢","BT"],["羽狐","B"],["慕提","VP"]]}
+};
+const ROSTER=TEAMS.main.roster;
+let currentTeam="main";
+const teamProjects={main:null,sub:null}; // 每團各自保留目前專案，切換不遺失
+function teamLabel(team){return (TEAMS[team]||TEAMS.main).label;}
+
+/* ================= state ================= */
+let project=null;           // {id,name,bpm,beatsPerBar,tracks:[...]}
+let armedId=null;
+let audioCtx=null, masterGain=null;
+let playback=null;          // {sources,nodes:Map,musicStart,raf,metroTimer,recording,recTrackId}
+let micStream=null, micSource=null, micAnalyser=null, monitorGain=null, levelRaf=null;
+let pcmRecorder=null; // 無損 PCM 錄音器 {track,chunks,sampleLength,node,silentGain,mode,startAt,stopping}
+const bufferCache=new Map(); // trackId -> AudioBuffer
+
+function newTrack(name,part,i){
+  return {id:uid(),name:name||("音軌 "+(i+1)),part:part||"S",volume:0.85,pan:0,offsetMs:0,
+          muted:false,solo:false,color:COLORS[i%COLORS.length],hasAudio:false,duration:0,mime:"",blob:null,
+          fileName:"",fileDate:"",fileVersion:0,versionHistory:{},cloudState:"",cloudError:""};
+}
+function defaultProject(team){
+  team=team||currentTeam;
+  const roster=TEAMS[team].roster;
+  const tracks=roster.map((r,i)=>newTrack(r[0],r[1],i));
+  return {id:uid(),team:team,name:"未命名專案",bpm:96,beatsPerBar:4,tracks};
+}
+function trackById(id){return project.tracks.find(t=>t.id===id);}
+/* 音軌檔案自動命名：日期｜當日版本，例如 2026-12-28｜v1；同一天同軌再錄/再存新音檔自動 v2、v3… */
+function todayStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function sanitizeFileName(name){return String(name||"").replace(/[\\\/:*?"<>|\u0000-\u001f]/g,"_").trim();}
+function parseTrackFileName(name){
+  const base=String(name||"").split("/").pop();
+  const m=base.match(/^(\d{4}-\d{2}-\d{2})｜v(\d+)(?:\.[^.]+)?$/);
+  return m?{date:m[1],version:parseInt(m[2],10)}:null;
+}
+function noteTrackVersion(t,date,version){
+  if(!t.versionHistory||typeof t.versionHistory!=="object")t.versionHistory={};
+  t.versionHistory[date]=Math.max(t.versionHistory[date]||0,version||0);
+}
+function setTrackFileVersion(t,date,version){
+  t.fileDate=date;t.fileVersion=version;t.fileName=sanitizeFileName(date+"｜v"+version);
+  noteTrackVersion(t,date,version);
+  return t.fileName;
+}
+function assignNewTrackVersion(t,date){
+  date=date||todayStr();
+  if(!t.versionHistory||typeof t.versionHistory!=="object")t.versionHistory={};
+  const prev=Math.max(t.versionHistory[date]||0,(t.fileDate===date?t.fileVersion||0:0));
+  return setTrackFileVersion(t,date,prev+1);
+}
+function ensureTrackFileName(t){
+  const parsed=parseTrackFileName(t.fileName);
+  if(parsed){t.fileDate=parsed.date;t.fileVersion=parsed.version;noteTrackVersion(t,parsed.date,parsed.version);return t.fileName;}
+  if(t.fileDate&&t.fileVersion)return setTrackFileVersion(t,t.fileDate,t.fileVersion);
+  return assignNewTrackVersion(t);
+}
+function trackFileBaseName(t){return ensureTrackFileName(t);}
+function projectDuration(){
+  let d=0;for(const t of project.tracks)if(t.hasAudio)d=Math.max(d,t.duration+t.offsetMs/1000);
+  return d;
+}
+function anySolo(){return project.tracks.some(t=>t.solo);}
+function audible(t){return anySolo()?t.solo:!t.muted;}
+
+/* ================= IndexedDB ================= */
+let dbPromise=null;
+function db(){
+  if(dbPromise)return dbPromise;
+  dbPromise=new Promise((res,rej)=>{
+    const r=indexedDB.open("fursound-studio",1);
+    r.onupgradeneeded=()=>{const d=r.result;
+      d.createObjectStore("projects",{keyPath:"id"});
+      d.createObjectStore("blobs");       // key: projectId/trackId
+      d.createObjectStore("settings");};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  });
+  return dbPromise;
+}
+function idb(store,mode,fn){
+  return db().then(d=>new Promise((res,rej)=>{
+    const tx=d.transaction(store,mode),st=tx.objectStore(store);
+    const req=fn(st);let val;
+    if(req)req.onsuccess=()=>{val=req.result;};
+    tx.oncomplete=()=>res(val);tx.onerror=()=>rej(tx.error);
+  }));
+}
+const blobKey=(pid,tid,team)=>((team||currentTeam)+"/"+pid+"/"+tid);
+function projectMeta(p){
+  return {id:p.id,team:p.team||currentTeam,name:p.name,bpm:p.bpm,beatsPerBar:p.beatsPerBar,updatedAt:Date.now(),
+    tracks:p.tracks.map(t=>({id:t.id,name:t.name,part:t.part,volume:t.volume,pan:t.pan,offsetMs:t.offsetMs,
+      muted:t.muted,solo:t.solo,color:t.color,hasAudio:t.hasAudio,duration:t.duration,mime:t.mime,
+      fileName:t.fileName||"",fileDate:t.fileDate||"",fileVersion:t.fileVersion||0,versionHistory:t.versionHistory||{},cloudState:t.cloudState||"",
+      cloudState:t.cloudState||"",cloudError:t.cloudError||""}))};
+}
+let saveTimer=null;
+function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{await saveProject(false);queueProjectSync(project);},700);}
+async function saveProject(announce,opts){
+  if(!project)return;
+  syncHeaderToProject();
+  await idb("projects","readwrite",st=>st.put(projectMeta(project)));
+  await idb("settings","readwrite",st=>st.put(project.id,"lastProjectId:"+project.team));
+  teamProjects[project.team]=project;
+  const now=new Date();
+  $("saveStatus").innerHTML="已儲存 <b>"+now.toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+"</b>";
+  await refreshProjectList();
+  if(announce)toast("專案已儲存，設定會自動同步樂團雲端");
+}
+async function saveBlob(track){
+  if(track.blob)await idb("blobs","readwrite",st=>st.put(track.blob,blobKey(project.id,track.id,project.team)));
+}
+async function loadProjectById(id){
+  const meta=await idb("projects","readonly",st=>st.get(id));
+  if(!meta)return false;
+  stopAll();
+  project={id:meta.id,team:meta.team||currentTeam,name:meta.name,bpm:meta.bpm,beatsPerBar:meta.beatsPerBar,
+    tracks:meta.tracks.map(t=>Object.assign({fileName:"",fileDate:"",fileVersion:0,versionHistory:{},cloudState:"",cloudError:""},t,{blob:null}))};
+  currentTeam=project.team;teamProjects[currentTeam]=project;updateTeamTabs();
+  bufferCache.clear();armedId=null;
+  for(const t of project.tracks){
+    if(t.hasAudio){
+      const b=await idb("blobs","readonly",st=>st.get(blobKey(project.id,t.id,project.team)))||await idb("blobs","readonly",st=>st.get(project.id+"/"+t.id));
+      if(b)t.blob=b;else t.hasAudio=false;
+    }
+  }
+  syncProjectToHeader();renderTracks();
+  $("saveStatus").textContent="已開啟專案";
+  return true;
+}
+async function refreshProjectList(){
+  const all=((await idb("projects","readonly",st=>st.getAll()))||[]).filter(p=>(p.team||"main")===currentTeam);
+  all.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const sel=$("projList");sel.innerHTML="";
+  if(!all.length){sel.innerHTML='<option value="">（尚無已存專案）</option>';return;}
+  for(const p of all){
+    const o=document.createElement("option");o.value=p.id;
+    o.textContent="["+teamLabel(p.team||'main')+"] "+p.name+"（"+p.tracks.filter(t=>t.hasAudio).length+" 軌有錄音）";
+    if(project&&p.id===project.id)o.selected=true;
+    sel.appendChild(o);
+  }
+}
+
+
+/* ================= header sync ================= */
+function syncHeaderToProject(){
+  if(!project)return;
+  project.name=$("projName").value.trim()||"未命名專案";
+  project.bpm=Math.min(300,Math.max(30,parseFloat($("bpm").value)||96));
+  project.beatsPerBar=parseInt($("beatsPerBar").value,10)||4;
+}
+function syncProjectToHeader(){
+  $("projName").value=project.name;$("bpm").value=project.bpm;$("beatsPerBar").value=String(project.beatsPerBar);
+}
+
+/* ================= audio core ================= */
+function ensureCtx(){
+  if(!audioCtx){
+    try{audioCtx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive",sampleRate:48000});}
+    catch(e){audioCtx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});}
+    masterGain=audioCtx.createGain();masterGain.gain.value=0.95;masterGain.connect(audioCtx.destination);
+  }
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  return audioCtx;
+}
+async function getBuffer(track){
+  if(bufferCache.has(track.id))return bufferCache.get(track.id);
+  if(!track.blob)return null;
+  ensureCtx();
+  const buf=await audioCtx.decodeAudioData(await track.blob.arrayBuffer());
+  bufferCache.set(track.id,buf);
+  track.duration=buf.duration;
+  return buf;
+}
+function beepAt(time,accent){
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.value=accent?1568:1046;o.type="sine";
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.exponentialRampToValueAtTime(0.5,time+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,time+0.14);
+  o.connect(g);g.connect(masterGain);o.start(time);o.stop(time+0.16);
+}
+/* offset scheduling: positive offset delays the track, negative trims its head.
+   Returns {when, bufferOffset} relative to music start. */
+function schedulePoint(offsetMs){
+  const s=offsetMs/1000;
+  return {delay:Math.max(0,s),bufferOffset:Math.max(0,-s)};
+}
+
+async function startPlayback(opts){
+  opts=opts||{};
+  if(playback)stopAll();
+  ensureCtx();syncHeaderToProject();
+  const recTrack=opts.recordTrackId?trackById(opts.recordTrackId):null;
+  // decode everything first so all tracks start on the same sample clock
+  const buffers=new Map();
+  for(const t of project.tracks){
+    if(t.hasAudio&&t.blob&&(!recTrack||t.id!==recTrack.id)){
+      try{buffers.set(t.id,await getBuffer(t));}catch(e){/* skip undecodable */}
+    }
+  }
+  if(!recTrack&&buffers.size===0){toast("還沒有任何音軌有錄音，先錄一軌吧");return;}
+  const secPerBeat=60/project.bpm, bpb=project.beatsPerBar;
+  const countBars=parseInt($("countIn").value,10)||0;
+  const t0=audioCtx.currentTime+0.25;
+  const musicStart=t0+countBars*bpb*secPerBeat;
+  // count-in beeps （鳴槍）
+  for(let i=0;i<countBars*bpb;i++)beepAt(t0+i*secPerBeat,i%bpb===0);
+  const nodes=new Map(),sources=[];
+  for(const t of project.tracks){
+    const buf=buffers.get(t.id);if(!buf)continue;
+    const src=audioCtx.createBufferSource();src.buffer=buf;
+    const g=audioCtx.createGain();g.gain.value=audible(t)?t.volume:0;
+    const p=audioCtx.createStereoPanner();p.pan.value=t.pan;
+    const an=audioCtx.createAnalyser();an.fftSize=256;
+    src.connect(g);g.connect(an);an.connect(p);p.connect(masterGain);
+    const sp=schedulePoint(t.offsetMs);
+    if(sp.bufferOffset<buf.duration)src.start(musicStart+sp.delay,sp.bufferOffset);
+    nodes.set(t.id,{gain:g,pan:p,track:t,analyser:an});sources.push(src);
+  }
+  playback={sources,nodes,musicStart,countStart:t0,countBars,secPerBeat,bpb,
+            recording:!!recTrack,recTrackId:recTrack?recTrack.id:null,raf:0,metroTimer:0,nextBeat:0};
+  // continuing metronome (lookahead scheduler)
+  if($("metroOn").checked){
+    playback.nextBeat=0;
+    const tick=()=>{
+      if(!playback)return;
+      while(musicStart+playback.nextBeat*secPerBeat<audioCtx.currentTime+0.18){
+        beepAt(musicStart+playback.nextBeat*secPerBeat,playback.nextBeat%bpb===0);
+        playback.nextBeat++;
+      }
+    };
+    tick();playback.metroTimer=setInterval(tick,60);
+  }
+  if(recTrack){
+    startRecorder(recTrack,musicStart).catch(e=>{toast("錄音啟動失敗："+e.message);stopAll();});
+    $("btnRec").classList.add("live");$("btnRec").innerHTML=ICONS.arm+"錄音中…";
+    setStatus("錄音中："+recTrack.name,"rec");
+  }else{
+    setStatus("播放中","play");
+  }
+  const dur=Math.max(projectDuration(),1);
+  const loop=()=>{
+    if(!playback)return;
+    const now=audioCtx.currentTime;
+    if(now<playback.musicStart){
+      const beat=Math.floor((now-playback.countStart)/playback.secPerBeat);
+      const inBar=beat%playback.bpb+1;
+      $("countFlash").textContent=playback.countBars?("♪ "+inBar):"";if(playback.countBars)setStatus("鳴槍倒數","count");
+      $("clock").textContent="-"+fmtTime(playback.musicStart-now);
+    }else{
+      if($("countFlash").textContent){$("countFlash").textContent="";setStatus(playback.recording?"錄音中":"播放中",playback.recording?"rec":"play");}
+      const el=now-playback.musicStart;
+      $("clock").textContent=fmtTime(el);
+      $("progBar").style.width=Math.min(100,el/dur*100)+"%";
+      drawRuler(el);
+      const mdata=new Uint8Array(128);
+      for(const n of playback.nodes.values()){
+        const bar=document.querySelector('.track[data-id="'+n.track.id+'"] [data-role="tmeter"]');
+        if(!bar||!n.analyser)continue;
+        n.analyser.getByteTimeDomainData(mdata);
+        let peak=0;for(let i=0;i<mdata.length;i++)peak=Math.max(peak,Math.abs(mdata[i]-128)/128);
+        bar.style.width=Math.min(100,peak*140)+"%";
+      }
+      if(!playback.recording&&el>dur+0.4){stopAll();return;}
+    }
+    playback.raf=requestAnimationFrame(loop);
+  };
+  loop();
+}
+function applyLiveMix(){
+  if(!playback)return;
+  const now=audioCtx.currentTime;
+  for(const n of playback.nodes.values()){
+    n.gain.gain.setTargetAtTime(audible(n.track)?n.track.volume:0,now,0.015);
+    n.pan.pan.setTargetAtTime(n.track.pan,now,0.015);
+  }
+}
+function stopAll(){
+  if(playback){
+    cancelAnimationFrame(playback.raf);
+    if(playback.metroTimer)clearInterval(playback.metroTimer);
+    for(const s of playback.sources){try{s.stop();}catch(e){}}
+    playback=null;
+  }
+  if(pcmRecorder)finishRecorder();
+  $("btnRec").classList.remove("live");$("btnRec").innerHTML=ICONS.arm+"錄音";
+  $("countFlash").textContent="";$("progBar").style.width="0";
+  setStatus("就緒","");
+}
+
+/* ================= mic & recording ================= */
+async function openMic(){
+  ensureCtx();
+  const deviceId=$("micDevice").value;
+  const constraints={audio:{
+    echoCancellation:$("echoCancel").checked,
+    noiseSuppression:$("noiseSupp").checked,
+    autoGainControl:$("autoGain").checked,
+    channelCount:{ideal:1},
+    sampleRate:{ideal:48000},
+    ...(deviceId?{deviceId:{exact:deviceId}}:{})
+  }};
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia(constraints);
+    if(micStream)micStream.getTracks().forEach(t=>t.stop());
+    micStream=stream;
+    if(micSource)try{micSource.disconnect();}catch(e){}
+    micSource=audioCtx.createMediaStreamSource(stream);
+    micAnalyser=audioCtx.createAnalyser();micAnalyser.fftSize=512;
+    micSource.connect(micAnalyser);
+    monitorGain=audioCtx.createGain();
+    monitorGain.gain.value=$("monitorOn").checked?0.9:0;
+    micSource.connect(monitorGain);monitorGain.connect(masterGain);
+    const st=(stream.getAudioTracks()[0]&&stream.getAudioTracks()[0].getSettings)?stream.getAudioTracks()[0].getSettings():{};
+    const proc=[st.echoCancellation?"回音消除開":null,st.noiseSuppression?"降噪開":null,st.autoGainControl?"自動增益開":null].filter(Boolean);
+    $("micStatus").innerHTML="麥克風已開啟 <b style='color:var(--teal)'>●</b> 無損 WAV 48kHz／24-bit 單聲道，約 8.6 MB／分鐘"+
+      (audioCtx.sampleRate!==48000?"（裝置取樣率 "+audioCtx.sampleRate+"Hz，存檔時轉 48kHz）":"")+
+      (proc.length?"；目前處理："+proc.join("、"):"；原音模式（處理全關）")+"。戴好耳機就可以錄了。";
+    await listMicDevices();
+    ensureRecWorklet(); // 預載無損錄音 worklet，避免鳴槍時才載入造成開頭缺樣本
+    startLevelMeter();
+    return true;
+  }catch(e){
+    $("micStatus").innerHTML="<span class='warn'>麥克風開啟失敗："+e.name+"</span> 請確認已允許瀏覽器使用麥克風，且不是在 App 內建瀏覽器裡開啟。";
+    toast("麥克風開啟失敗，請檢查授權");
+    return false;
+  }
+}
+async function listMicDevices(){
+  try{
+    const devs=await navigator.mediaDevices.enumerateDevices();
+    const mics=devs.filter(d=>d.kind==="audioinput");
+    const sel=$("micDevice"),cur=sel.value;
+    sel.innerHTML='<option value="">預設麥克風</option>';
+    mics.forEach((d,i)=>{
+      const o=document.createElement("option");o.value=d.deviceId;
+      o.textContent=d.label||("麥克風 "+(i+1));sel.appendChild(o);
+    });
+    if(cur)sel.value=cur;
+  }catch(e){}
+}
+function startLevelMeter(){
+  cancelAnimationFrame(levelRaf);
+  const data=new Uint8Array(micAnalyser.frequencyBinCount);
+  const draw=()=>{
+    if(!micAnalyser)return;
+    micAnalyser.getByteTimeDomainData(data);
+    let peak=0;for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]-128)/128);
+    $("levelBar").style.width=Math.min(100,peak*130)+"%";
+    levelRaf=requestAnimationFrame(draw);
+  };
+  draw();
+}
+/* ===== 無損 PCM 錄音：AudioWorklet 優先，fallback ScriptProcessor，存 WAV 48kHz/24-bit 單聲道 ===== */
+const REC_WORKLET_CODE=`
+class FurSoundPcmRecorder extends AudioWorkletProcessor{
+  constructor(){super();this.startAt=null;this.stopped=false;
+    this.port.onmessage=e=>{
+      if(e.data.type==="start")this.startAt=e.data.startAt;
+      if(e.data.type==="stop")this.stopped=true;
+    };}
+  process(inputs){
+    const ch=inputs[0]&&inputs[0][0];
+    if(ch&&this.startAt!==null&&!this.stopped){
+      // currentTime 是這個 render quantum 第一幀的時間，精準切掉鳴槍倒數前的樣本
+      const blockStart=currentTime, blockEnd=blockStart+ch.length/sampleRate;
+      if(blockEnd>this.startAt){
+        const skip=Math.max(0,Math.round((this.startAt-blockStart)*sampleRate));
+        if(skip<ch.length){
+          const out=ch.slice(skip);
+          this.port.postMessage(out,[out.buffer]);
+        }
+      }
+    }
+    return !this.stopped;
+  }
+}
+registerProcessor("fursound-pcm-recorder",FurSoundPcmRecorder);`;
+let recWorkletReady=null;
+function ensureRecWorklet(){
+  if(recWorkletReady)return recWorkletReady;
+  if(!(audioCtx.audioWorklet&&window.AudioWorkletNode)){recWorkletReady=Promise.resolve(false);return recWorkletReady;}
+  const url=URL.createObjectURL(new Blob([REC_WORKLET_CODE],{type:"application/javascript"}));
+  recWorkletReady=audioCtx.audioWorklet.addModule(url)
+    .then(()=>{URL.revokeObjectURL(url);return true;})
+    .catch(()=>{URL.revokeObjectURL(url);return false;});
+  return recWorkletReady;
+}
+/* WAV PCM 編碼：channels 為 Float32Array 陣列，bits 24（預設）或 16 */
+function encodeWavPcm(channels,sampleRate,bits){
+  bits=(bits===16)?16:24;
+  const nCh=channels.length,len=channels[0].length,bytesPerSample=bits/8;
+  const dataSize=len*nCh*bytesPerSample;
+  const out=new ArrayBuffer(44+dataSize),dv=new DataView(out),u8=new Uint8Array(out);
+  const wstr=(o,str)=>{for(let i=0;i<str.length;i++)dv.setUint8(o+i,str.charCodeAt(i));};
+  wstr(0,"RIFF");dv.setUint32(4,36+dataSize,true);wstr(8,"WAVEfmt ");
+  dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,nCh,true);
+  dv.setUint32(24,sampleRate,true);
+  dv.setUint32(28,sampleRate*nCh*bytesPerSample,true);
+  dv.setUint16(32,nCh*bytesPerSample,true);dv.setUint16(34,bits,true);
+  wstr(36,"data");dv.setUint32(40,dataSize,true);
+  let o=44;
+  for(let i=0;i<len;i++){
+    for(let c=0;c<nCh;c++){
+      let v=channels[c][i];
+      if(!isFinite(v))v=0;
+      v=Math.max(-1,Math.min(1,v));
+      if(bits===24){
+        let n=Math.round(v<0?v*0x800000:v*0x7FFFFF);
+        if(n<0)n+=0x1000000;
+        u8[o++]=n&0xFF;u8[o++]=(n>>8)&0xFF;u8[o++]=(n>>16)&0xFF;
+      }else{
+        dv.setInt16(o,Math.round(v<0?v*0x8000:v*0x7FFF),true);o+=2;
+      }
+    }
+  }
+  return new Blob([out],{type:"audio/wav"});
+}
+function mergeChunks(chunks,total){
+  const out=new Float32Array(total);let o=0;
+  for(const c of chunks){out.set(c,o);o+=c.length;}
+  return out;
+}
+async function resampleMono(samples,fromRate,toRate){
+  if(fromRate===toRate)return samples;
+  const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(samples.length*toRate/fromRate)),toRate);
+  const buf=off.createBuffer(1,samples.length,fromRate);
+  buf.copyToChannel(samples,0);
+  const src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();
+  const rendered=await off.startRendering();
+  return rendered.getChannelData(0).slice();
+}
+async function startRecorder(track,startAt){
+  if(pcmRecorder)await finishRecorder();
+  if(!micSource)throw new Error("麥克風尚未開啟");
+  const rec={track,chunks:[],sampleLength:0,node:null,silentGain:null,mode:"",startAt,stopping:false,done:null};
+  pcmRecorder=rec;
+  const push=arr=>{if(arr&&arr.length&&!rec.stopping){rec.chunks.push(arr);rec.sampleLength+=arr.length;}};
+  const useWorklet=await ensureRecWorklet();
+  if(pcmRecorder!==rec)return; // 已被停止/取代
+  if(useWorklet){
+    try{
+      const node=new AudioWorkletNode(audioCtx,"fursound-pcm-recorder",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+      rec.node=node;rec.mode="worklet";
+      node.port.onmessage=e=>push(e.data);
+      node.port.postMessage({type:"start",startAt});
+      micSource.connect(node);
+      // worklet 需要接到 destination 才會被拉動，用 0 音量避免回授
+      rec.silentGain=audioCtx.createGain();rec.silentGain.gain.value=0;
+      node.connect(rec.silentGain);rec.silentGain.connect(audioCtx.destination);
+      return;
+    }catch(e){/* 落到 fallback */}
+  }
+  // fallback：ScriptProcessor（舊瀏覽器），以 playbackTime 對齊起始點
+  const node=audioCtx.createScriptProcessor(4096,1,1);
+  rec.node=node;rec.mode="script";
+  node.onaudioprocess=e=>{
+    const input=e.inputBuffer.getChannelData(0);
+    const blockStart=(typeof e.playbackTime==="number")?e.playbackTime:audioCtx.currentTime;
+    const blockEnd=blockStart+input.length/audioCtx.sampleRate;
+    if(blockEnd<=startAt)return;
+    const skip=Math.max(0,Math.round((startAt-blockStart)*audioCtx.sampleRate));
+    if(skip<input.length)push(input.slice(skip));
+  };
+  micSource.connect(node);
+  rec.silentGain=audioCtx.createGain();rec.silentGain.gain.value=0;
+  node.connect(rec.silentGain);rec.silentGain.connect(audioCtx.destination);
+}
+function finishRecorder(){
+  const rec=pcmRecorder;
+  if(!rec)return Promise.resolve();
+  if(rec.done)return rec.done;
+  rec.done=(async()=>{
+    // 先讓最後一個 quantum 送達，再斷開
+    await new Promise(r=>setTimeout(r,120));
+    rec.stopping=true;
+    try{if(rec.node&&rec.node.port)rec.node.port.postMessage({type:"stop"});}catch(e){}
+    try{if(micSource&&rec.node)micSource.disconnect(rec.node);}catch(e){}
+    try{if(rec.node)rec.node.disconnect();}catch(e){}
+    try{if(rec.silentGain)rec.silentGain.disconnect();}catch(e){}
+    if(pcmRecorder===rec)pcmRecorder=null;
+    const track=rec.track;
+    const nativeRate=audioCtx.sampleRate;
+    if(rec.sampleLength<nativeRate*0.25){toast("錄到的聲音太短，沒有存檔");renderTracks();return;}
+    let samples=mergeChunks(rec.chunks,rec.sampleLength);
+    rec.chunks=[];
+    let note="";
+    if(nativeRate!==48000){
+      samples=await resampleMono(samples,nativeRate,48000);
+      note="（裝置 "+nativeRate+"Hz 已轉 48kHz）";
+    }
+    const blob=encodeWavPcm([samples],48000,24);
+    track.blob=blob;track.mime="audio/wav";track.hasAudio=true;assignNewTrackVersion(track);
+    bufferCache.delete(track.id);
+    track.duration=samples.length/48000;
+    try{const b=await getBuffer(track);track.duration=b.duration;}catch(e){}
+    await saveBlob(track);await saveProject(false);
+    renderTracks();
+    queueTrackUpload(project,track); // 錄完自動存樂團雲端（未登入先排隊）
+    toast("無損 WAV 已存進「"+track.name+"」，自動上傳樂團雲端："+track.fileName+".wav（"+fmtTime(track.duration)+"，"+fmtSize(blob.size)+"）"+note);
+  })();
+  return rec.done;
+}
+async function startRecording(track){
+  if(!track){toast("先在自己那軌按「● 待錄」選好要錄的音軌");return;}
+  if(!micStream){const ok=await openMic();if(!ok)return;}
+  await ensureRecWorklet();
+  armedId=track.id;renderTracks();
+  await startPlayback({recordTrackId:track.id});
+}
+
+/* ================= track rendering ================= */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderTracks(){
+  const list=$("trackList");list.innerHTML="";
+  $("trackCount").textContent="（"+project.tracks.length+" 軌，"+project.tracks.filter(t=>t.hasAudio).length+" 軌有錄音）";
+  project.tracks.forEach((t,idx)=>{
+    const el=document.createElement("div");
+    el.className="track"+(t.id===armedId?" armed":"")+(t.solo?" soloed":"");
+    el.style.setProperty("--tc",partColor(t.part));
+    el.dataset.id=t.id;
+    el.innerHTML=
+    '<div class="thead">'+
+      '<span class="dot" style="background:'+partColor(t.part)+'"></span>'+
+      '<span class="tdur">'+String(idx+1).padStart(2,"0")+'</span>'+
+      '<input class="tname" value="'+esc(t.name)+'" aria-label="音軌名稱" maxlength="24">'+
+      '<input class="tpart" value="'+esc(t.part)+'" list="partList" aria-label="聲部" maxlength="6">'+
+      '<span class="tdur">'+(t.hasAudio?(fmtTime(t.duration)+(t.blob?" · "+fmtSize(t.blob.size):"")+(t.fileName?" · "+esc(t.fileName)+"."+extForMime(t.mime):"")):"未錄音")+'</span>'+
+      (t.hasAudio?cloudChipHtml(t):"")+
+      '<span class="spacer"></span>'+
+      '<button class="chip '+(t.id===armedId?"on-r":"")+'" data-act="arm" title="設為待錄音軌">'+ICONS.arm+'待錄</button>'+
+      '<button class="chip" data-act="rec" title="錄這一軌">'+ICONS.rec+'錄音</button>'+
+      '<button class="chip '+(t.muted?"on-m":"")+'" data-act="mute" title="靜音">'+ICONS.mute+'M 靜音</button>'+
+      '<button class="chip '+(t.solo?"on-s":"")+'" data-act="solo" title="獨奏">'+ICONS.solo+'S 獨奏</button>'+
+      '<button class="chip" data-act="upload" title="上傳音檔到這一軌">'+ICONS.upload+'上傳音檔</button>'+
+      '<button class="chip danger" data-act="del" title="刪除音軌">'+ICONS.del+'刪除</button>'+
+      '<input type="file" accept="audio/*" hidden data-role="file">'+
+    '</div>'+
+    '<div class="wavewrap" data-role="wave" title="左右拖曳微調對齊"><canvas width="900" height="112"></canvas>'+
+      (t.hasAudio?"":'<div class="waveempty">尚無錄音 — 按「錄音」或上傳音檔</div>')+
+    '</div>'+
+    '<div class="tctl">'+
+      '<label class="ctl">音量 <input type="range" min="0" max="1.2" step="0.01" value="'+t.volume+'" data-role="vol"><span class="val" data-role="volVal">'+Math.round(t.volume*100)+'%</span></label>'+
+      '<label class="ctl">聲像 <input type="range" min="-1" max="1" step="0.05" value="'+t.pan+'" data-role="pan"><span class="val" data-role="panVal">'+panLabel(t.pan)+'</span></label>'+
+      '<label class="ctl">對齊 offset <input type="range" min="-500" max="500" step="5" value="'+t.offsetMs+'" data-role="off">'+
+      '<input type="number" min="-500" max="500" step="5" value="'+t.offsetMs+'" data-role="offNum" aria-label="offset 毫秒"> ms</label>'+
+      '<span class="meter" style="flex:0 1 90px;min-width:64px;height:10px"><i data-role="tmeter"></i></span>'+
+    '</div>';
+    list.appendChild(el);
+    bindTrack(el,t);
+    if(t.hasAudio&&t.blob)drawWave(el.querySelector("canvas"),t);
+  });
+  renderMixer();drawRuler(0);
+}
+function panLabel(p){return p===0?"中央":(p<0?"L"+Math.round(-p*100):"R"+Math.round(p*100));}
+function bindTrack(el,t){
+  const q=s=>el.querySelector(s);
+  q(".tname").addEventListener("change",e=>{t.name=e.target.value.trim()||t.name;e.target.value=t.name;scheduleSave();renderMixer();});
+  q(".tpart").addEventListener("change",e=>{t.part=e.target.value.trim()||"S";t.color=partColor(t.part);scheduleSave();renderTracks();});
+  el.querySelectorAll("[data-act]").forEach(btn=>{
+    btn.addEventListener("click",async()=>{
+      const act=btn.dataset.act;
+      if(act==="arm"){armedId=(armedId===t.id?null:t.id);renderTracks();if(armedId)toast("待錄音軌："+t.name+"，按上方「● 錄音」開始");}
+      else if(act==="rec"){startRecording(t);}
+      else if(act==="mute"){t.muted=!t.muted;btn.classList.toggle("on-m",t.muted);applyLiveMix();scheduleSave();}
+      else if(act==="solo"){t.solo=!t.solo;btn.classList.toggle("on-s",t.solo);el.classList.toggle("soloed",t.solo);applyLiveMix();scheduleSave();}
+      else if(act==="upload"){q('[data-role="file"]').click();}
+      else if(act==="cloudRetry"){queueTrackUpload(project,t,true);}
+      else if(act==="del"){
+        if(btn.dataset.confirm!=="1"){btn.dataset.confirm="1";btn.textContent="確定刪除？";setTimeout(()=>{btn.dataset.confirm="";btn.innerHTML=ICONS.del+"刪除";},3000);return;}
+        stopAll();
+        project.tracks=project.tracks.filter(x=>x.id!==t.id);
+        bufferCache.delete(t.id);
+        cloudQueue=cloudQueue.filter(it=>!(it.projectId===project.id&&it.trackId===t.id));persistCloudQueue();updateCloudBanner();
+        await idb("blobs","readwrite",st=>st.delete(blobKey(project.id,t.id,project.team)));
+        if(armedId===t.id)armedId=null;
+        renderTracks();scheduleSave();toast("已刪除音軌「"+t.name+"」");
+      }
+    });
+  });
+  q('[data-role="file"]').addEventListener("change",async e=>{
+    const f=e.target.files[0];if(!f)return;
+    t.blob=f;t.mime=f.type||"audio/*";t.hasAudio=true;assignNewTrackVersion(t);bufferCache.delete(t.id);
+    try{const b=await getBuffer(t);t.duration=b.duration;}catch(err){toast("這個音檔讀不出來，換一個格式試試");t.hasAudio=false;renderTracks();return;}
+    await saveBlob(t);await saveProject(false);renderTracks();
+    queueTrackUpload(project,t);
+    toast("已把音檔放進「"+t.name+"」，自動上傳樂團雲端："+t.fileName+"."+extForMime(t.mime)+"（"+fmtSize(f.size)+"）");
+  });
+  q('[data-role="vol"]').addEventListener("input",e=>{
+    t.volume=parseFloat(e.target.value);
+    q('[data-role="volVal"]').textContent=Math.round(t.volume*100)+"%";
+    applyLiveMix();syncMixerStrip(t);scheduleSave();
+  });
+  q('[data-role="pan"]').addEventListener("input",e=>{
+    t.pan=parseFloat(e.target.value);
+    q('[data-role="panVal"]').textContent=panLabel(t.pan);
+    applyLiveMix();scheduleSave();
+  });
+  const off=q('[data-role="off"]'),offNum=q('[data-role="offNum"]');
+  const setOff=v=>{
+    t.offsetMs=Math.max(-500,Math.min(500,Math.round(v)));
+    off.value=t.offsetMs;offNum.value=t.offsetMs;scheduleSave();
+  };
+  off.addEventListener("input",e=>setOff(parseFloat(e.target.value)));
+  offNum.addEventListener("change",e=>setOff(parseFloat(e.target.value)||0));
+  // drag waveform to align: 1px ≈ 4ms
+  const wave=q('[data-role="wave"]');let dragX=null,dragOff=0;
+  wave.addEventListener("pointerdown",e=>{dragX=e.clientX;dragOff=t.offsetMs;wave.setPointerCapture(e.pointerId);});
+  wave.addEventListener("pointermove",e=>{
+    if(dragX===null)return;
+    setOff(dragOff+(e.clientX-dragX)*4);
+  });
+  wave.addEventListener("pointerup",()=>{if(dragX!==null&&t.offsetMs!==dragOff)toast("「"+t.name+"」offset "+t.offsetMs+" ms（下次播放生效）");dragX=null;});
+  wave.addEventListener("pointercancel",()=>{dragX=null;});
+}
+async function drawWave(canvas,t){
+  try{
+    const buf=await getBuffer(t);
+    const ctx=canvas.getContext("2d"),W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    // beat grid
+    const secPerBeat=60/(project.bpm||96);
+    ctx.strokeStyle="rgba(45,212,191,.16)";ctx.lineWidth=1;
+    for(let s=0;s<buf.duration;s+=secPerBeat){
+      const x=s/buf.duration*W;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
+    }
+    const data=buf.getChannelData(0),step=Math.max(1,Math.floor(data.length/W));
+    ctx.fillStyle=partColor(t.part);
+    for(let x=0;x<W;x++){
+      let peak=0;const start=x*step;
+      for(let i=0;i<step;i+=Math.max(1,step>>4))peak=Math.max(peak,Math.abs(data[start+i]||0));
+      const h=Math.max(2,peak*(H-8));
+      ctx.fillRect(x,(H-h)/2,1,h);
+    }
+  }catch(e){}
+}
+
+/* ================= timeline ruler + mixer (DAW) ================= */
+function drawRuler(playheadSec){
+  const c=$("ruler");if(!c)return;
+  const dpr=window.devicePixelRatio||1;
+  const w=c.clientWidth||900,h=44;
+  if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr;}
+  const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  const dur=Math.max(projectDuration(),(60/(project?project.bpm:96))*8,4);
+  const secPerBeat=60/(project?project.bpm:96),bpb=project?project.beatsPerBar:4;
+  ctx.font="10px Archivo,sans-serif";ctx.textBaseline="top";
+  let bar=1;
+  for(let s=0;s<=dur+0.001;s+=secPerBeat){
+    const x=s/dur*w,isBar=Math.round(s/secPerBeat)%bpb===0;
+    ctx.strokeStyle=isBar?"rgba(242,247,246,.55)":"rgba(157,184,180,.28)";
+    ctx.beginPath();ctx.moveTo(x,isBar?14:26);ctx.lineTo(x,h);ctx.stroke();
+    if(isBar){ctx.fillStyle="#9db8b4";ctx.fillText(String(bar),x+3,3);bar++;}
+  }
+  // second labels
+  ctx.fillStyle="rgba(157,184,180,.8)";
+  for(let s=0;s<=dur;s+=Math.max(1,Math.round(dur/8)))ctx.fillText(fmtTime(s),s/dur*w+3,h-13);
+  if(playheadSec>0){
+    const x=Math.min(w,playheadSec/dur*w);
+    ctx.strokeStyle="#ff5a4e";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();ctx.lineWidth=1;
+    ctx.fillStyle="#ff5a4e";ctx.beginPath();ctx.moveTo(x-5,0);ctx.lineTo(x+5,0);ctx.lineTo(x,8);ctx.fill();
+  }
+}
+function renderMixer(){
+  const m=$("mixer");if(!m||!project)return;
+  m.innerHTML="";
+  for(const t of project.tracks){
+    const strip=document.createElement("div");strip.className="strip";strip.dataset.id=t.id;
+    strip.style.setProperty("--tc",partColor(t.part));
+    strip.innerHTML='<div class="sname" title="'+esc(t.name)+'">'+esc(t.name)+'</div>'+
+      '<div class="spart" style="color:'+partColor(t.part)+'">'+esc(t.part)+'</div>'+
+      '<input type="range" class="fader" min="0" max="1.2" step="0.01" value="'+t.volume+'" aria-label="'+esc(t.name)+' 音量推桿">'+
+      '<div class="sval">'+Math.round(t.volume*100)+'</div>'+
+      '<div class="sbtns"><button class="chip '+(t.muted?"on-m":"")+'" data-m="mute">M</button>'+
+      '<button class="chip '+(t.solo?"on-s":"")+'" data-m="solo">S</button></div>';
+    strip.querySelector(".fader").addEventListener("input",e=>{
+      t.volume=parseFloat(e.target.value);
+      strip.querySelector(".sval").textContent=Math.round(t.volume*100);
+      applyLiveMix();scheduleSave();
+      const row=document.querySelector('.track[data-id="'+t.id+'"] [data-role="vol"]');
+      if(row){row.value=t.volume;row.parentElement.querySelector('[data-role="volVal"]').textContent=Math.round(t.volume*100)+"%";}
+    });
+    strip.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{
+      if(b.dataset.m==="mute")t.muted=!t.muted;else t.solo=!t.solo;
+      applyLiveMix();scheduleSave();renderTracks();
+    }));
+    m.appendChild(strip);
+  }
+}
+function syncMixerStrip(t){
+  const strip=document.querySelector('.strip[data-id="'+t.id+'"]');if(!strip)return;
+  strip.querySelector(".fader").value=t.volume;
+  strip.querySelector(".sval").textContent=Math.round(t.volume*100);
+}
+
+/* ================= zip (store) export/import ================= */
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function extForMime(m){if(!m)return "wav";if(m.includes("wav")||m.includes("wave"))return "wav";if(m.includes("mp4"))return "m4a";if(m.includes("ogg"))return "ogg";if(m.includes("mpeg"))return "mp3";if(m.includes("webm"))return "webm";return "wav";}
+function safeName(s){return s.replace(/[\\/:*?"<>|]/g,"_").trim()||"track";}
+async function projectFiles(p){
+  p=p||project;
+  if(p===project)syncHeaderToProject();
+  const files=[];
+  const meta={app:"fursound-multitrack-studio",version:1,
+    project:{name:p.name,team:p.team,teamLabel:teamLabel(p.team),bpm:p.bpm,beatsPerBar:p.beatsPerBar},
+    tracks:p.tracks.map((t,i)=>({name:t.name,part:t.part,volume:t.volume,pan:t.pan,offsetMs:t.offsetMs,
+      muted:t.muted,solo:t.solo,color:t.color,duration:t.duration,mime:t.mime,
+      fileName:t.hasAudio?trackFileBaseName(t):"",fileDate:t.fileDate||"",fileVersion:t.fileVersion||0,
+      versionHistory:t.versionHistory||{},
+      file:t.hasAudio?("tracks/"+safeName(t.name)+"/"+trackFileBaseName(t)+"."+extForMime(t.mime)):null}))};
+  files.push({name:"project.json",blob:new Blob([JSON.stringify(meta,null,2)],{type:"application/json"})});
+  p.tracks.forEach((t,i)=>{
+    if(t.hasAudio&&t.blob)files.push({name:meta.tracks[i].file,blob:t.blob});
+  });
+  return {meta,files};
+}
+async function makeZip(files){
+  const enc=new TextEncoder(),chunks=[],central=[];let offset=0;
+  const now=new Date();
+  const dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()>>1)&31);
+  const dosDate=(((now.getFullYear()-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  for(const f of files){
+    const nameBytes=enc.encode(f.name);
+    const data=new Uint8Array(await f.blob.arrayBuffer());
+    const crc=crc32(data);
+    const head=new DataView(new ArrayBuffer(30));
+    head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(6,0x0800,true);
+    head.setUint16(8,0,true);head.setUint16(10,dosTime,true);head.setUint16(12,dosDate,true);
+    head.setUint32(14,crc,true);head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);
+    head.setUint16(26,nameBytes.length,true);head.setUint16(28,0,true);
+    chunks.push(new Uint8Array(head.buffer),nameBytes,data);
+    const cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+    cen.setUint16(8,0x0800,true);cen.setUint16(10,0,true);cen.setUint16(12,dosTime,true);cen.setUint16(14,dosDate,true);
+    cen.setUint32(16,crc,true);cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+    cen.setUint16(28,nameBytes.length,true);cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),nameBytes);
+    offset+=30+nameBytes.length+data.length;
+  }
+  const cenSize=central.reduce((a,c)=>a+c.length,0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
+  return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:"application/zip"});
+}
+async function readZip(blob){
+  const buf=new Uint8Array(await blob.arrayBuffer());
+  const dv=new DataView(buf.buffer),dec=new TextDecoder(),out=new Map();let pos=0;
+  while(pos+30<=buf.length&&dv.getUint32(pos,true)===0x04034b50){
+    const method=dv.getUint16(pos+8,true);
+    const compSize=dv.getUint32(pos+18,true);
+    const nameLen=dv.getUint16(pos+26,true),extraLen=dv.getUint16(pos+28,true);
+    const name=dec.decode(buf.slice(pos+30,pos+30+nameLen));
+    const dataStart=pos+30+nameLen+extraLen;
+    let data=buf.slice(dataStart,dataStart+compSize);
+    if(method===8&&window.DecompressionStream){
+      const ds=new DecompressionStream("deflate-raw");
+      data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer());
+    }else if(method!==0){throw new Error("不支援的壓縮格式");}
+    if(!name.endsWith("/"))out.set(name,new Blob([data]));
+    pos=dataStart+compSize;
+  }
+  if(!out.size)throw new Error("讀不到專案包內容");
+  return out;
+}
+async function applyImportedProject(meta,fileMap,opts){
+  stopAll();
+  const p={id:uid(),team:(meta.project.team&&TEAMS[meta.project.team])?meta.project.team:currentTeam,name:meta.project.name||"匯入專案",bpm:meta.project.bpm||96,
+           beatsPerBar:meta.project.beatsPerBar||4,tracks:[]};
+  meta.tracks.forEach((tm,i)=>{
+    const t=newTrack(tm.name,tm.part,i);
+    Object.assign(t,{volume:tm.volume,pan:tm.pan,offsetMs:tm.offsetMs,muted:!!tm.muted,solo:!!tm.solo,
+      color:tm.color||t.color,duration:tm.duration||0,mime:tm.mime||"",
+      fileName:tm.fileName||"",fileDate:tm.fileDate||"",fileVersion:tm.fileVersion||0,
+      versionHistory:(tm.versionHistory&&typeof tm.versionHistory==="object")?tm.versionHistory:{},cloudState:(opts&&opts.cloudSynced)?"synced":"",cloudError:""});
+    if(tm.file&&fileMap.has(tm.file)){
+      t.blob=new Blob([fileMap.get(tm.file)],{type:tm.mime||"audio/webm"});t.hasAudio=true;
+      const parsed=parseTrackFileName(tm.fileName||tm.file);
+      if(parsed)setTrackFileVersion(t,parsed.date,parsed.version);
+      else if(!(t.fileDate&&t.fileVersion))assignNewTrackVersion(t);
+      else setTrackFileVersion(t,t.fileDate,t.fileVersion);
+    }
+    p.tracks.push(t);
+  });
+  project=p;currentTeam=p.team;teamProjects[currentTeam]=p;updateTeamTabs();bufferCache.clear();armedId=null;
+  syncProjectToHeader();renderTracks();
+  for(const t of project.tracks)if(t.hasAudio)await saveBlob(t);
+  await saveProject(false);
+}
+function downloadBlob(blob,filename){
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+/* ================= mixdown WAV ================= */
+function encodeWav(buffer){
+  const L=buffer.getChannelData(0),R=buffer.numberOfChannels>1?buffer.getChannelData(1):L;
+  return encodeWavPcm([L,R],buffer.sampleRate,24);
+}
+async function mixdown(){
+  const withAudio=project.tracks.filter(t=>t.hasAudio&&t.blob&&audible(t));
+  if(!withAudio.length){toast("沒有可混音的音軌（檢查靜音/獨奏）");return;}
+  toast("混音中…");
+  const dur=Math.max(projectDuration(),0.5)+0.2,sr=48000;
+  const off=new OfflineAudioContext(2,Math.ceil(dur*sr),sr);
+  for(const t of withAudio){
+    const buf=await getBuffer(t);
+    const src=off.createBufferSource();src.buffer=buf;
+    const g=off.createGain();g.gain.value=t.volume;
+    const p=off.createStereoPanner();p.pan.value=t.pan;
+    src.connect(g);g.connect(p);p.connect(off.destination);
+    const sp=schedulePoint(t.offsetMs);
+    if(sp.bufferOffset<buf.duration)src.start(sp.delay,sp.bufferOffset);
+  }
+  const rendered=await off.startRendering();
+  downloadBlob(encodeWav(rendered),teamLabel(project.team)+"-"+safeName(project.name)+"-混音.wav");
+  toast("混音 WAV 已下載");
+}
+
+/* ================= Google Drive ================= */
+let gToken=null,tokenClient=null,lastCloudFolderId=null,lastCloudLink="";
+const DRIVE_SCOPE="https://www.googleapis.com/auth/drive";
+const DEFAULT_GOOGLE_CLIENT_ID="794584086011-s2m3k71mn3o67jf4am22iihmmo647hp3.apps.googleusercontent.com";
+const DEFAULT_BAND_FOLDER="https://drive.google.com/drive/folders/1v_FN5iZvdcbYyNjE3rMepEWr-5Skn8xr";
+function bandFolderId(){
+  const v=$("bandFolder").value.trim();
+  if(!v)return "";
+  const m=v.match(/\/folders\/([A-Za-z0-9_-]+)/)||v.match(/[?&]id=([A-Za-z0-9_-]+)/);
+  if(m)return m[1];
+  return /^[A-Za-z0-9_-]{10,}$/.test(v)?v:"";
+}
+function setCloudEnabled(on){
+  ["btnUpload","btnCloudRefresh","btnDownload","btnShare","btnCopyLink","btnGoogleLogout"]
+    .forEach(id=>{$(id).disabled=!on;});
+}
+function googleLogin(){
+  const clientId=$("clientId").value.trim();
+  if(!clientId){toast("先完成下方 Google 設定，把 Client ID 填進來");return;}
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)){
+    toast("Google 登入元件還沒載入，檢查網路後再試");return;
+  }
+  tokenClient=google.accounts.oauth2.initTokenClient({
+    client_id:clientId,scope:DRIVE_SCOPE,
+    callback:resp=>{
+      if(resp.error){$("googleStatus").textContent="登入失敗："+resp.error;return;}
+      gToken=resp.access_token;
+      $("googleStatus").innerHTML="已登入 Google <b>●</b> 可以上傳/下載專案";
+      setCloudEnabled(true);
+      refreshCloudList();
+      processCloudQueue(); // 登入後自動補傳待上傳佇列
+    }
+  });
+  tokenClient.requestAccessToken();
+}
+async function driveFetch(url,opts){
+  opts=opts||{};opts.headers=Object.assign({Authorization:"Bearer "+gToken},opts.headers||{});
+  const r=await fetch(url,opts);
+  if(r.status===401){gToken=null;setCloudEnabled(false);$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");}
+  if(!r.ok)throw new Error("Drive API "+r.status+"："+(await r.text()).slice(0,200));
+  return r;
+}
+async function driveList(q){
+  const url="https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent(q)+
+    "&fields=files(id,name,mimeType,modifiedTime,webViewLink,size)&pageSize=100&orderBy=modifiedTime desc";
+  const r=await driveFetch(url);return (await r.json()).files||[];
+}
+async function findOrCreateFolder(name,parentId){
+  const q="name='"+name.replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and trashed=false"+
+          (parentId?" and '"+parentId+"' in parents":"");
+  const found=await driveList(q);
+  if(found.length)return found[0].id;
+  const r=await driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,webViewLink",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder",
+      ...(parentId?{parents:[parentId]}:{})})});
+  return (await r.json()).id;
+}
+async function driveUpload(name,blob,parentId){
+  const existing=await driveList("name='"+name.replace(/'/g,"\\'")+"' and '"+parentId+"' in parents and trashed=false");
+  const meta=existing.length?{name}:{name,parents:[parentId]};
+  // 無損 WAV 很大（約 8.6MB/分鐘），超過 4MB 改用 Drive resumable upload，避免 multipart 5MB 上限
+  if(blob.size>4*1024*1024){
+    const initUrl=existing.length
+      ?"https://www.googleapis.com/upload/drive/v3/files/"+existing[0].id+"?uploadType=resumable&fields=id,name"
+      :"https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name";
+    const init=await driveFetch(initUrl,{
+      method:existing.length?"PATCH":"POST",
+      headers:{"Content-Type":"application/json; charset=UTF-8",
+               "X-Upload-Content-Type":blob.type||"application/octet-stream",
+               "X-Upload-Content-Length":String(blob.size)},
+      body:JSON.stringify(meta)});
+    const sessionUrl=init.headers.get("Location");
+    if(!sessionUrl)throw new Error("雲端上傳工作階段建立失敗");
+    const r=await fetch(sessionUrl,{method:"PUT",
+      headers:{"Content-Type":blob.type||"application/octet-stream"},body:blob});
+    if(!r.ok)throw new Error("Drive 上傳 "+r.status+"："+(await r.text()).slice(0,200));
+    return r.json();
+  }
+  const boundary="fursound"+uid();
+  const body=new Blob([
+    "--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+
+    "\r\n--"+boundary+"\r\nContent-Type: "+(blob.type||"application/octet-stream")+"\r\n\r\n",
+    blob,"\r\n--"+boundary+"--"],{type:"multipart/related; boundary="+boundary});
+  const url=existing.length
+    ?"https://www.googleapis.com/upload/drive/v3/files/"+existing[0].id+"?uploadType=multipart&fields=id,name"
+    :"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name";
+  const r=await driveFetch(url,{method:existing.length?"PATCH":"POST",
+    headers:{"Content-Type":"multipart/related; boundary="+boundary},body});
+  return r.json();
+}
+
+/* ===== 自動存樂團雲端：待上傳佇列（持久化於 IndexedDB，登入/填好資料夾後自動補傳） ===== */
+let cloudQueue=[],cloudQueueLoaded=false,cloudProcessing=false,cloudRetryTimer=null;
+function cloudBlockReason(){
+  if(!$("clientId").value.trim())return "尚未填 Google OAuth Client ID";
+  if(!bandFolderId())return "尚未填樂團共用資料夾連結";
+  if(!gToken)return "尚未登入 Google";
+  if(navigator.onLine===false)return "目前離線";
+  return "";
+}
+function cloudChipHtml(t){
+  const st=t.cloudState||"pending";
+  if(st==="synced")return '<span class="chip cloud-synced" title="已存到樂團 Google 雲端">✓ 已存雲端</span>';
+  if(st==="uploading")return '<span class="chip cloud-uploading">↑ 上傳中…</span>';
+  if(st==="failed")return '<button class="chip cloud-failed" data-act="cloudRetry" title="'+esc(t.cloudError||"上傳失敗")+'">⚠ 失敗，點我重試</button>';
+  return '<button class="chip cloud-pending" data-act="cloudRetry" title="尚未存到樂團雲端，點我立即上傳">⏳ 待上傳</button>';
+}
+async function persistCloudQueue(){
+  try{await idb("settings","readwrite",st=>st.put(JSON.parse(JSON.stringify(cloudQueue)),"cloudQueue"));}catch(e){}
+}
+async function loadCloudQueue(){
+  if(cloudQueueLoaded)return;
+  cloudQueueLoaded=true;
+  try{const saved=(await idb("settings","readonly",st=>st.get("cloudQueue")))||[];
+    const keys=new Set(cloudQueue.map(queueKey));
+    cloudQueue=cloudQueue.concat(saved.filter(it=>!keys.has(queueKey(it))));}catch(e){}
+  // 上次關頁時正在上傳的，回到待上傳
+  for(const it of cloudQueue)if(it.state==="uploading")it.state="pending";
+  updateCloudBanner();
+}
+function queueKey(it){return it.kind+":"+it.projectId+":"+(it.trackId||"");}
+function enqueueCloud(item){
+  const key=queueKey(item);
+  const old=cloudQueue.find(it=>queueKey(it)===key);
+  if(old){old.state="pending";old.error="";old.fileName=item.fileName||old.fileName;old.projectName=item.projectName||old.projectName;old.trackName=item.trackName||old.trackName;}
+  else cloudQueue.push(Object.assign({id:uid(),state:"pending",error:"",attempts:0,enqueuedAt:Date.now()},item));
+  persistCloudQueue();updateCloudBanner();
+  processCloudQueue();
+}
+function queueTrackUpload(proj,track,force){
+  if(!proj||!track||!track.hasAudio)return;
+  track.cloudState="pending";track.cloudError="";
+  enqueueCloud({kind:"track",projectId:proj.id,team:proj.team,projectName:proj.name,
+    trackId:track.id,trackName:track.name,fileName:track.fileName||""});
+  queueProjectSync(proj);
+  if(project&&proj.id===project.id)renderTracks();
+}
+const projectSyncTimers=new Map();
+function queueProjectSync(proj){
+  if(!proj)return;
+  // 設定變更頻繁時合併（每專案各自計時），停下來 1.5 秒後同步 project.json
+  clearTimeout(projectSyncTimers.get(proj.id));
+  projectSyncTimers.set(proj.id,setTimeout(()=>{
+    enqueueCloud({kind:"project",projectId:proj.id,team:proj.team,projectName:proj.name,trackId:"",trackName:"",fileName:"project.json"});
+  },1500));
+}
+function updateCloudBanner(){
+  const el=$("cloudBanner");if(!el)return;
+  const pending=cloudQueue.filter(it=>it.state!=="uploading");
+  const uploading=cloudQueue.filter(it=>it.state==="uploading");
+  const failed=cloudQueue.filter(it=>it.state==="failed");
+  if(!cloudQueue.length){el.className="cloudBanner";el.textContent="";return;}
+  const reason=cloudBlockReason();
+  el.className="cloudBanner show";
+  let msg="⚠ 尚未存到樂團雲端："+cloudQueue.length+" 項";
+  if(uploading.length)msg+="（上傳中 "+uploading.length+" 項）";
+  if(failed.length)msg+="（失敗 "+failed.length+" 項，點音軌上的紅色按鈕重試）";
+  if(reason)msg+="。原因："+reason+" — 錄音已先存本機，處理好後會自動補傳，不會遺失。";
+  else msg+="。正在自動上傳到樂團共用資料夾…";
+  el.textContent=msg;
+}
+async function loadProjectForQueue(item){
+  if(project&&project.id===item.projectId){syncHeaderToProject();return project;}
+  const meta=await idb("projects","readonly",st=>st.get(item.projectId));
+  if(!meta)return null;
+  const p={id:meta.id,team:meta.team||item.team,name:meta.name,bpm:meta.bpm,beatsPerBar:meta.beatsPerBar,
+    tracks:meta.tracks.map(t=>Object.assign({fileName:"",fileDate:"",fileVersion:0,versionHistory:{},cloudState:"",cloudError:""},t,{blob:null}))};
+  for(const t of p.tracks){
+    if(t.hasAudio){
+      const b=await idb("blobs","readonly",st=>st.get(blobKey(p.id,t.id,p.team)))||await idb("blobs","readonly",st=>st.get(p.id+"/"+t.id));
+      if(b)t.blob=b;else t.hasAudio=false;
+    }
+  }
+  return p;
+}
+async function persistQueueProject(p){
+  await idb("projects","readwrite",st=>st.put(projectMeta(p)));
+  if(project&&project.id===p.id&&p!==project){
+    // 把雲端狀態同步回畫面上的專案
+    for(const t of p.tracks){const live=trackById(t.id);if(live){live.cloudState=t.cloudState;live.cloudError=t.cloudError;live.fileName=t.fileName;live.fileDate=t.fileDate;live.fileVersion=t.fileVersion;live.versionHistory=t.versionHistory;}}
+  }
+}
+async function ensureCloudFolders(p){
+  const rootId=bandFolderId();
+  if(!rootId)throw new Error("尚未填樂團共用資料夾連結");
+  const teamFolderId=await findOrCreateFolder(teamLabel(p.team),rootId);
+  const projFolderId=await findOrCreateFolder(safeName(p.name),teamFolderId);
+  const tracksFolderId=await findOrCreateFolder("tracks",projFolderId);
+  lastCloudFolderId=projFolderId;
+  return {projFolderId,tracksFolderId};
+}
+async function uploadTrackToCloud(p,t){
+  const {projFolderId,tracksFolderId}=await ensureCloudFolders(p);
+  ensureTrackFileName(t);
+  const subId=await findOrCreateFolder(safeName(t.name),tracksFolderId);
+  // 雲端已有同日更高版本時跳號，避免覆蓋別人的 take
+  const existing=await driveList("'"+subId+"' in parents and trashed=false");
+  let cloudMax=0,sameName=null;
+  for(const ef of existing){
+    const parsed=parseTrackFileName(ef.name);
+    if(parsed&&parsed.date===t.fileDate)cloudMax=Math.max(cloudMax,parsed.version);
+    if(ef.name===t.fileName+"."+extForMime(t.mime))sameName=ef;
+  }
+  if(cloudMax)noteTrackVersion(t,t.fileDate,cloudMax);
+  if(sameName&&Number(sameName.size||0)!==t.blob.size&&cloudMax>=t.fileVersion)
+    setTrackFileVersion(t,t.fileDate,cloudMax+1);
+  await driveUpload(t.fileName+"."+extForMime(t.mime),t.blob,subId);
+  return projFolderId;
+}
+async function uploadProjectJsonToCloud(p){
+  const {projFolderId}=await ensureCloudFolders(p);
+  const {files}=await projectFiles(p);
+  const pj=files.find(f=>f.name==="project.json");
+  await driveUpload("project.json",pj.blob,projFolderId);
+  try{
+    const r=await driveFetch("https://www.googleapis.com/drive/v3/files/"+projFolderId+"?fields=id,webViewLink");
+    lastCloudLink=(await r.json()).webViewLink||lastCloudLink;
+  }catch(e){}
+}
+async function processCloudQueue(){
+  await loadCloudQueue();
+  if(cloudProcessing)return;
+  if(cloudBlockReason()){updateCloudBanner();return;}
+  const item=cloudQueue.find(it=>it.state==="pending");
+  if(!item){updateCloudBanner();return;}
+  cloudProcessing=true;
+  item.state="uploading";item.attempts=(item.attempts||0)+1;
+  await persistCloudQueue();updateCloudBanner();
+  try{
+    const p=await loadProjectForQueue(item);
+    if(!p)throw new Error("找不到本機專案資料");
+    if(item.kind==="track"){
+      const t=p.tracks.find(x=>x.id===item.trackId);
+      if(!t||!t.hasAudio||!t.blob)throw new Error("找不到音軌檔案");
+      t.cloudState="uploading";t.cloudError="";
+      if(project&&project.id===p.id)renderTracks();
+      await uploadTrackToCloud(p,t);
+      t.cloudState="synced";t.cloudError="";
+      await persistQueueProject(p);
+      $("cloudStatus").innerHTML="「"+esc(t.name)+"」已自動存到樂團雲端 <b style='color:var(--teal)'>✓</b> "+esc(teamLabel(p.team))+"／"+esc(p.name)+"／tracks／"+esc(t.name)+"／"+esc(t.fileName)+"."+extForMime(t.mime);
+    }else{
+      await uploadProjectJsonToCloud(p);
+      $("cloudStatus").innerHTML="專案設定已自動同步樂團雲端 <b style='color:var(--teal)'>✓</b> "+esc(teamLabel(p.team))+"／"+esc(p.name)+"／project.json";
+    }
+    cloudQueue=cloudQueue.filter(it=>it.id!==item.id);
+    await persistCloudQueue();
+    if(project&&project.id===item.projectId)renderTracks();
+  }catch(e){
+    item.state="failed";item.error=e.message||String(e);
+    await persistCloudQueue();
+    const p=await loadProjectForQueue(item).catch(()=>null);
+    if(p&&item.kind==="track"){
+      const t=p.tracks.find(x=>x.id===item.trackId);
+      if(t){t.cloudState="failed";t.cloudError=item.error;await persistQueueProject(p);}
+    }
+    if(project&&project.id===item.projectId){
+      if(item.kind==="track"){const live=trackById(item.trackId);if(live){live.cloudState="failed";live.cloudError=item.error;}}
+      renderTracks();
+    }
+    $("cloudStatus").textContent="自動上傳失敗（已保留在本機佇列，可重試）："+item.error;
+    // 30 秒後自動再試一次（登入過期等情況處理好也會觸發補傳）
+    clearTimeout(cloudRetryTimer);
+    cloudRetryTimer=setTimeout(()=>{for(const it of cloudQueue)if(it.state==="failed")it.state="pending";persistCloudQueue();processCloudQueue();},30000);
+  }finally{
+    cloudProcessing=false;
+    updateCloudBanner();
+    if(cloudQueue.some(it=>it.state==="pending"))processCloudQueue();
+  }
+}
+
+async function uploadToDrive(){
+  // 手動按鈕 = 立即把全部音軌與專案設定排入自動上傳佇列
+  syncHeaderToProject();await saveProject(false);
+  let n=0;
+  for(const t of project.tracks)if(t.hasAudio&&t.blob){queueTrackUpload(project,t,true);n++;}
+  queueProjectSync(project);
+  const reason=cloudBlockReason();
+  $("cloudStatus").textContent=reason
+    ?("已排入待上傳佇列（"+n+" 軌）。尚未存到樂團雲端，原因："+reason+"。處理好後自動補傳。")
+    :("正在自動上傳 "+n+" 軌到樂團雲端…");
+  processCloudQueue();
+}
+async function refreshCloudList(){
+  if(!gToken)return;
+  try{
+    const sel=$("cloudList");sel.innerHTML="";
+    const rootId=bandFolderId();
+    if(!rootId){sel.innerHTML='<option value="">（先填樂團共用資料夾連結）</option>';return;}
+    const teamFolders=await driveList("name='"+teamLabel(currentTeam)+"' and '"+rootId+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    if(!teamFolders.length){sel.innerHTML='<option value="">（'+teamLabel(currentTeam)+'雲端尚無專案，先上傳一個）</option>';return;}
+    const parentId=teamFolders[0].id;
+    const folders=(await driveList("'"+parentId+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false"))
+      .filter(f=>f.name!=="主團"&&f.name!=="副團");
+    if(!folders.length){sel.innerHTML='<option value="">（雲端尚無專案，先上傳一個）</option>';return;}
+    for(const f of folders){
+      const o=document.createElement("option");o.value=f.id;
+      o.textContent="["+teamLabel(currentTeam)+"] "+f.name+"（"+new Date(f.modifiedTime).toLocaleString("zh-TW")+"）";
+      sel.appendChild(o);
+    }
+  }catch(e){$("cloudStatus").textContent="讀取雲端清單失敗："+e.message;}
+}
+async function downloadFromDrive(){
+  const folderId=$("cloudList").value;
+  if(!folderId){toast("先選一個雲端專案");return;}
+  try{
+    $("cloudStatus").textContent="下載中…";
+    const files=await driveList("'"+folderId+"' in parents and trashed=false");
+    const pj=files.find(f=>f.name==="project.json");
+    if(!pj)throw new Error("這個資料夾裡沒有 project.json");
+    const meta=await (await driveFetch("https://www.googleapis.com/drive/v3/files/"+pj.id+"?alt=media")).json();
+    const fileMap=new Map();
+    const tracksFolder=files.find(f=>f.name==="tracks"&&f.mimeType.includes("folder"));
+    if(tracksFolder){
+      const tfs=await driveList("'"+tracksFolder.id+"' in parents and trashed=false");
+      for(const tf of tfs){
+        if(tf.mimeType.includes("folder")){
+          const inner=await driveList("'"+tf.id+"' in parents and trashed=false");
+          for(const inf of inner){
+            if(inf.mimeType.includes("folder"))continue;
+            const blob=await (await driveFetch("https://www.googleapis.com/drive/v3/files/"+inf.id+"?alt=media")).blob();
+            fileMap.set("tracks/"+tf.name+"/"+inf.name,blob);
+          }
+        }else{
+          const blob=await (await driveFetch("https://www.googleapis.com/drive/v3/files/"+tf.id+"?alt=media")).blob();
+          fileMap.set("tracks/"+tf.name,blob);
+        }
+      }
+    }
+    await applyImportedProject(meta,fileMap,{cloudSynced:true});
+    lastCloudFolderId=folderId;
+    $("cloudStatus").innerHTML="已下載並開啟「"+esc(project.name)+"」<b style='color:var(--teal)'>✓</b> 錄好自己的軌會自動存回樂團雲端。";
+    toast("雲端專案已開啟");
+  }catch(e){$("cloudStatus").textContent="下載失敗："+e.message;}
+}
+async function shareFolder(){
+  const email=$("shareEmail").value.trim();
+  if(!lastCloudFolderId){toast("先上傳或下載一個專案，才能分享它的資料夾");return;}
+  if(!email){toast("填團員的 Google 信箱");return;}
+  try{
+    await driveFetch("https://www.googleapis.com/drive/v3/files/"+lastCloudFolderId+"/permissions",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({type:"user",role:$("shareRole").value,emailAddress:email})});
+    toast("已分享給 "+email);
+    $("cloudStatus").textContent="已分享給 "+email+"，對方登入本頁後即可在雲端清單下載（需先把他的信箱加進 OAuth 測試使用者）。";
+  }catch(e){$("cloudStatus").textContent="分享失敗："+e.message;}
+}
+
+/* ================= team switch ================= */
+function updateTeamTabs(){
+  const isMain=currentTeam==="main";
+  $("tabMain").classList.toggle("active",isMain);
+  $("tabSub").classList.toggle("active",!isMain);
+  $("tabMain").setAttribute("aria-selected",String(isMain));
+  $("tabSub").setAttribute("aria-selected",String(!isMain));
+  const badge=$("teamBadge");badge.textContent=teamLabel(currentTeam);
+  badge.className="teamBadge "+currentTeam;
+  document.title="FurSound "+teamLabel(currentTeam)+" 多音軌錄音室";
+}
+async function switchTeam(team){
+  if(team===currentTeam||!TEAMS[team])return;
+  stopAll();
+  if(project){syncHeaderToProject();teamProjects[currentTeam]=project;await saveProject(false);}
+  currentTeam=team;updateTeamTabs();bufferCache.clear();armedId=null;
+  if(teamProjects[team]){
+    project=teamProjects[team];
+    syncProjectToHeader();renderTracks();await refreshProjectList();
+  }else{
+    const lastId=await idb("settings","readonly",st=>st.get("lastProjectId:"+team)).catch(()=>null);
+    if(!(lastId&&await loadProjectById(lastId))){
+      project=defaultProject(team);teamProjects[team]=project;
+      syncProjectToHeader();renderTracks();await saveProject(false);
+    }
+  }
+  if(gToken)refreshCloudList();
+  toast("已切換到"+teamLabel(team)+"，音軌與專案獨立顯示");
+}
+
+/* ================= events & init ================= */
+function bindEvents(){
+  $("tabMain").addEventListener("click",()=>switchTeam("main"));
+  $("tabSub").addEventListener("click",()=>switchTeam("sub"));
+  $("btnPlay").addEventListener("click",()=>startPlayback({}));
+  $("btnStop").addEventListener("click",()=>{stopAll();$("clock").textContent="0:00.0";drawRuler(0);});
+  $("btnRec").addEventListener("click",()=>{
+    if(playback&&playback.recording){stopAll();return;}
+    startRecording(armedId?trackById(armedId):null);
+  });
+  ["projName","bpm","beatsPerBar"].forEach(id=>$(id).addEventListener("change",()=>{syncHeaderToProject();drawRuler(0);renderTracks();scheduleSave();}));
+  $("btnSave").addEventListener("click",()=>saveProject(true));
+  $("btnNew").addEventListener("click",async()=>{
+    stopAll();project=defaultProject(currentTeam);teamProjects[currentTeam]=project;bufferCache.clear();armedId=null;
+    syncProjectToHeader();renderTracks();await saveProject(false);
+    toast("已建立"+teamLabel(currentTeam)+"新專案（6 軌就緒）");
+  });
+  $("btnOpen").addEventListener("click",async()=>{
+    const id=$("projList").value;if(!id)return;
+    if(await loadProjectById(id))toast("已開啟「"+project.name+"」");
+  });
+  $("btnDelProj").addEventListener("click",async e=>{
+    const btn=e.currentTarget;
+    if(btn.dataset.confirm!=="1"){btn.dataset.confirm="1";btn.textContent="確定刪除此專案？";
+      setTimeout(()=>{btn.dataset.confirm="";btn.textContent="刪除此專案";},3000);return;}
+    btn.dataset.confirm="";btn.textContent="刪除此專案";
+    for(const t of project.tracks)await idb("blobs","readwrite",st=>st.delete(blobKey(project.id,t.id,project.team)));
+    cloudQueue=cloudQueue.filter(it=>it.projectId!==project.id);persistCloudQueue();updateCloudBanner();
+    await idb("projects","readwrite",st=>st.delete(project.id));
+    project=defaultProject(currentTeam);teamProjects[currentTeam]=project;bufferCache.clear();armedId=null;
+    syncProjectToHeader();renderTracks();await saveProject(false);
+    toast("專案已刪除，已開啟"+teamLabel(currentTeam)+"新的空白專案");
+  });
+  $("btnAddTrack").addEventListener("click",()=>{
+    if(project.tracks.length>=32){toast("音軌上限 32 軌");return;}
+    project.tracks.push(newTrack("音軌 "+(project.tracks.length+1),"和聲",project.tracks.length));
+    renderTracks();scheduleSave();
+  });
+  $("btnExport").addEventListener("click",async()=>{
+    const {files}=await projectFiles();
+    downloadBlob(await makeZip(files),teamLabel(project.team)+"-"+safeName(project.name)+"-專案包.zip");
+    toast("專案包已下載，傳給團員匯入即可接力錄");
+  });
+  $("btnImport").addEventListener("click",()=>$("importFile").click());
+  $("importFile").addEventListener("change",async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{
+      const map=await readZip(f);
+      const pj=map.get("project.json");
+      if(!pj)throw new Error("專案包裡沒有 project.json");
+      await applyImportedProject(JSON.parse(await pj.text()),map);
+      toast("已匯入「"+project.name+"」");
+    }catch(err){toast("匯入失敗："+err.message);}
+    e.target.value="";
+  });
+  $("btnMixdown").addEventListener("click",mixdown);
+  $("btnMic").addEventListener("click",openMic);
+  $("micDevice").addEventListener("change",()=>{if(micStream)openMic();});
+  $("echoCancel").addEventListener("change",()=>{if(micStream)openMic();});
+  $("noiseSupp").addEventListener("change",()=>{if(micStream)openMic();});
+  $("autoGain").addEventListener("change",()=>{if(micStream)openMic();});
+  $("monitorOn").addEventListener("change",e=>{
+    if(monitorGain)monitorGain.gain.setTargetAtTime(e.target.checked?0.9:0,audioCtx.currentTime,0.02);
+    if(e.target.checked)toast("監聽已開 — 請確認戴著耳機，避免回授");
+  });
+  $("btnSaveClient").addEventListener("click",async()=>{
+    await idb("settings","readwrite",st=>{st.put($("clientId").value.trim(),"googleClientId");st.put($("bandFolder").value.trim(),"bandFolder");});
+    toast("雲端設定已儲存到這台裝置");updateCloudBanner();processCloudQueue();
+  });
+  $("btnGoogleLogin").addEventListener("click",googleLogin);
+  $("btnGoogleLogout").addEventListener("click",()=>{
+    if(gToken&&window.google)google.accounts.oauth2.revoke(gToken,()=>{});
+    gToken=null;setCloudEnabled(false);$("googleStatus").textContent="已登出";updateCloudBanner();
+  });
+  $("btnUpload").addEventListener("click",uploadToDrive);
+  $("btnCloudRefresh").addEventListener("click",refreshCloudList);
+  $("btnDownload").addEventListener("click",downloadFromDrive);
+  $("btnShare").addEventListener("click",shareFolder);
+  $("btnCopyLink").addEventListener("click",async()=>{
+    if(!lastCloudLink){toast("先上傳專案，才有分享連結");return;}
+    try{await navigator.clipboard.writeText(lastCloudLink);toast("分享連結已複製");}
+    catch(e){toast("複製失敗，連結："+lastCloudLink);}
+  });
+  window.addEventListener("resize",()=>drawRuler(0));
+  window.addEventListener("online",()=>processCloudQueue());
+  ["clientId","bandFolder"].forEach(id=>$(id).addEventListener("input",()=>updateCloudBanner()));
+}
+async function init(){
+  bindEvents();
+  loadCloudQueue().then(()=>processCloudQueue());
+  project=defaultProject("main");teamProjects.main=project;updateTeamTabs();
+  try{
+    const cid=await idb("settings","readonly",st=>st.get("googleClientId"));
+    $("clientId").value=(cid===undefined||cid===null)?DEFAULT_GOOGLE_CLIENT_ID:cid;
+    const bf=await idb("settings","readonly",st=>st.get("bandFolder"));
+    $("bandFolder").value=(bf===undefined||bf===null)?DEFAULT_BAND_FOLDER:bf;
+    const lastId=await idb("settings","readonly",st=>st.get("lastProjectId:main"))||await idb("settings","readonly",st=>st.get("lastProjectId"));
+    if(lastId&&await loadProjectById(lastId)){await refreshProjectList();return;}
+  }catch(e){}
+  syncProjectToHeader();renderTracks();
+  await saveProject(false);
+}
+init();
+if(window.matchMedia("(max-width:640px)").matches){const a=$("advTransport");if(a)a.removeAttribute("open");}
+</script>
+</body>
+</html>
