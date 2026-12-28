@@ -421,7 +421,6 @@ function defaultProject(team){
   team=team||currentTeam;
   const roster=TEAMS[team].roster;
   const tracks=roster.map((r,i)=>newTrack(r[0],r[1],i));
-  for(let i=roster.length;i<20;i++)tracks.push(newTrack(teamLabel(team)+"備用軌 "+(i-roster.length+1),"和聲",i));
   return {id:uid(),team:team,name:"未命名專案",bpm:96,beatsPerBar:4,tracks};
 }
 function trackById(id){return project.tracks.find(t=>t.id===id);}
@@ -1237,7 +1236,7 @@ function bindEvents(){
   $("btnNew").addEventListener("click",async()=>{
     stopAll();project=defaultProject(currentTeam);teamProjects[currentTeam]=project;bufferCache.clear();armedId=null;
     syncProjectToHeader();renderTracks();await saveProject(false);
-    toast("已建立"+teamLabel(currentTeam)+"新專案（20 軌就緒）");
+    toast("已建立"+teamLabel(currentTeam)+"新專案（6 軌就緒）");
   });
   $("btnOpen").addEventListener("click",async()=>{
     const id=$("projList").value;if(!id)return;
