@@ -52,9 +52,9 @@ button{min-height:38px;cursor:pointer}
 .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--coral));transition:width .1s linear}
 /* ---------- panels ---------- */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0}
-.cloudBar{border-color:var(--teal);padding:12px 14px}
-.cloudBar .btn.primary{font-size:16px;padding:11px 20px}
-.cloudBarTitle{font-weight:900;font-size:16px}
+.cloudBar{border:2px solid var(--teal);padding:14px;box-shadow:0 0 0 3px rgba(45,212,191,.12)}
+.cloudBar .btn.primary{font-size:17px;padding:13px 24px;min-height:52px}
+.cloudBarTitle{font-weight:900;font-size:17px}
 .panel h2{margin:0 0 4px;font-size:17px;font-weight:900}
 .panel h2 .en{font-family:Archivo,sans-serif;font-size:11px;letter-spacing:.16em;color:var(--teal);margin-left:8px}
 .panel .sub{color:var(--mut);font-size:13px;line-height:1.65;margin:0 0 10px}
@@ -289,14 +289,13 @@ body{font-size:16px}
     <button type="button" class="teamTab sub" id="tabSub" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><span>副團<small>羅夏・史蒂諾斯・傑德・恢恢・羽狐・慕提</small></span></button>
   </div>
   <p class="hint" style="margin:6px 2px"><span class="teamBadge main" id="teamBadge">主團</span>　<span class="syncPill" id="syncPill"><i></i><span id="syncPillText">雲端同步：尚未登入</span></span></p>
-  <section class="panel cloudBar" id="cloudBar" aria-label="樂團雲端登入">
+  <section class="panel cloudBar" id="cloudBar" aria-label="團員登入">
     <div class="row">
       <span class="cloudBarTitle">樂團雲端</span>
-      <button type="button" class="btn primary" id="btnGoogleLogin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7z"/></svg>使用 Google 登入</button>
-      <button type="button" class="btn" id="btnGoogleLogout" disabled>登出</button>
+      <button type="button" class="btn primary" id="btnGoogleLogin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7z"/></svg>團員登入</button>
       <span class="status" id="googleStatus">尚未登入</span>
     </div>
-    <p class="sub" style="margin:8px 0 0">設定已內建，登入即可同步，不用再設定。</p>
+    
   </section>
 <section class="panel" id="identityPanel">
  <h2>我是誰・使用模式<span class="en">IDENTITY & MODE</span></h2>
@@ -364,6 +363,22 @@ body{font-size:16px}
       <button class="btn coral" id="btnMixdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6 10l6 6 6-6M4 20h16"/></svg>匯出混音 WAV</button>
       <span class="status" id="saveStatus"></span>
     </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn coral" id="btnUpload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>立即同步</button>
+      <button class="btn primary" id="btnCloudRefresh" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span id="btnCloudRefreshLabel">掃描雲端專案</span></button>
+      <span class="status" id="cloudScanStatus"></span>
+    </div>
+    <div class="cloudProjects" id="cloudProjectList" aria-live="polite">
+      <div class="cloudEmpty">登入後自動掃描雲端專案。</div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input class="txt grow" id="shareEmail" type="email" placeholder="團員 Google 信箱" aria-label="分享對象信箱">
+      <select class="txt" id="shareRole" aria-label="分享權限"><option value="writer">可編輯</option><option value="reader">只能看</option></select>
+      <button class="btn" id="btnShare" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.8 7.2M8.2 13.2l7.6 3.6"/></svg>分享</button>
+      <button class="btn" id="btnCopyLink" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5"/></svg>複製分享連結</button>
+    </div>
+    <div class="cloudBanner" id="cloudBanner" role="alert"></div>
+    <p class="hint" id="cloudStatus">不要兩人同時改同一首歌。</p>
   </section>
 
   <!-- mic -->
@@ -428,53 +443,6 @@ body{font-size:16px}
     <summary>混音台 MIXER</summary>
     
     <div class="mixer" id="mixer"></div>
-  </details>
-
-  <!-- google drive -->
-  <details class="panel" id="cloudPanel"><summary>樂團 Google 雲端（進階設定）</summary>
-    <p class="sub">登入在頁面上方。這裡掃描專案、改設定。</p>
-    <div class="row">
-      <input class="txt grow" id="clientId" value="794584086011-s2m3k71mn3o67jf4am22iihmmo647hp3.apps.googleusercontent.com" placeholder="Google OAuth Client ID（xxxx.apps.googleusercontent.com）" aria-label="Google OAuth Client ID" autocomplete="off">
-    </div>
-    <div class="row" style="margin-top:8px">
-      <input class="txt grow" id="bandFolder" value="https://drive.google.com/drive/folders/1v_FN5iZvdcbYyNjE3rMepEWr-5Skn8xr" placeholder="樂團共用資料夾連結或 ID（drive.google.com/drive/folders/…）" aria-label="樂團共用資料夾連結或 ID" autocomplete="off">
-      <button class="btn" id="btnSaveClient">儲存設定</button>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <button class="btn coral" id="btnUpload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>立即同步</button>
-      <button class="btn primary" id="btnCloudRefresh" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span id="btnCloudRefreshLabel">掃描雲端專案</span></button>
-      <span class="status" id="cloudScanStatus"></span>
-    </div>
-    <div class="cloudProjects" id="cloudProjectList" aria-live="polite">
-      <div class="cloudEmpty">登入後自動掃描雲端專案。</div>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <input class="txt grow" id="shareEmail" type="email" placeholder="團員 Google 信箱" aria-label="分享對象信箱">
-      <select class="txt" id="shareRole" aria-label="分享權限"><option value="writer">可編輯</option><option value="reader">只能看</option></select>
-      <button class="btn" id="btnShare" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.8 7.2M8.2 13.2l7.6 3.6"/></svg>分享</button>
-      <button class="btn" id="btnCopyLink" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5"/></svg>複製分享連結</button>
-    </div>
-    <div class="cloudBanner" id="cloudBanner" role="alert"></div>
-    <p class="hint" id="cloudStatus">不要兩人同時改同一首歌。</p>
-  </details>
-
-  <details class="panel" id="cloudSetupPanel">
-    <summary>雲端一次性設定（管理者）</summary>
-    <p class="sub">已內建預設，一般團員不用設定。勿公開 Client Secret。</p>
-    <ol>
-      <li>樂團帳號建共用資料夾，分享給團員（編輯者）。</li>
-      
-      <li>資料夾連結貼到上方欄位儲存。</li>
-      <li>console.cloud.google.com 建專案，啟用 Drive API。</li>
-      
-      <li>OAuth 同意畫面選「外部」，填名稱與信箱。</li>
-      <li>測試使用者加入樂團與團員信箱。</li>
-      <li>建 OAuth 用戶端 ID（網頁應用程式）。</li>
-      <li>授權來源填本頁網域（協定+網域）。</li>
-      <li>Client ID 貼到上方欄位儲存，再登入。</li>
-      <li>登入時按允許 Drive 權限。</li>
-    </ol>
-    
   </details>
 
   <p class="hint" style="text-align:center;margin-top:18px">FurSound Rhythm · 獸出有音人聲樂團 — 敬祝 我們還有音樂</p>
@@ -1611,20 +1579,22 @@ let gToken=null,tokenClient=null,lastCloudFolderId=null,lastCloudLink="";
 const DRIVE_SCOPE="https://www.googleapis.com/auth/drive";
 const DEFAULT_GOOGLE_CLIENT_ID="794584086011-s2m3k71mn3o67jf4am22iihmmo647hp3.apps.googleusercontent.com";
 const DEFAULT_BAND_FOLDER="https://drive.google.com/drive/folders/1v_FN5iZvdcbYyNjE3rMepEWr-5Skn8xr";
+function applyBuiltInCloudSettings(){
+  return {clientId:DEFAULT_GOOGLE_CLIENT_ID,bandFolder:DEFAULT_BAND_FOLDER};
+}
 function bandFolderId(){
-  const v=$("bandFolder").value.trim();
+  const v=applyBuiltInCloudSettings().bandFolder;
   if(!v)return "";
   const m=v.match(/\/folders\/([A-Za-z0-9_-]+)/)||v.match(/[?&]id=([A-Za-z0-9_-]+)/);
   if(m)return m[1];
   return /^[A-Za-z0-9_-]{10,}$/.test(v)?v:"";
 }
 function setCloudEnabled(on){
-  ["btnUpload","btnCloudRefresh","btnShare","btnCopyLink","btnGoogleLogout"]
+  ["btnUpload","btnCloudRefresh","btnShare","btnCopyLink"]
     .forEach(id=>{$(id).disabled=!on;});
 }
 function googleLogin(){
-  const clientId=$("clientId").value.trim();
-  if(!clientId){toast("Client ID 是空的，到頁面下方雲端進階設定填回");return;}
+  const clientId=applyBuiltInCloudSettings().clientId;
   if(!(window.google&&google.accounts&&google.accounts.oauth2)){
     toast("Google 登入元件還沒載入，檢查網路後再試");return;
   }
@@ -1706,11 +1676,11 @@ async function driveUpload(name,blob,parentId){
   return r.json();
 }
 
-/* ===== 自動存樂團雲端：待上傳佇列（持久化於 IndexedDB，登入/填好資料夾後自動補傳） ===== */
+/* ===== 自動存樂團雲端：待上傳佇列（持久化於 IndexedDB，登入後自動補傳） ===== */
 let cloudQueue=[],cloudQueueLoaded=false,cloudProcessing=false,cloudRetryTimer=null;
 function cloudBlockReason(){
-  if(!$("clientId").value.trim())return "尚未填 Google OAuth Client ID";
-  if(!bandFolderId())return "尚未填樂團共用資料夾連結";
+  applyBuiltInCloudSettings();
+  if(!bandFolderId())return "樂團共用資料夾設定異常";
   if(!gToken)return "尚未登入 Google";
   if(navigator.onLine===false)return "目前離線";
   return "";
@@ -1806,7 +1776,7 @@ async function persistQueueProject(p){
 }
 async function ensureCloudFolders(p){
   const rootId=bandFolderId();
-  if(!rootId)throw new Error("尚未填樂團共用資料夾連結");
+  if(!rootId)throw new Error("樂團共用資料夾設定異常");
   const teamFolderId=await findOrCreateFolder(teamLabel(p.team),rootId);
   const projFolderId=await findOrCreateFolder(safeName(p.name),teamFolderId);
   const tracksFolderId=await findOrCreateFolder("tracks",projFolderId);
@@ -2082,7 +2052,7 @@ async function fetchCloudProjectEntry(team,folder){
 async function scanCloudProjects(){
   if(!gToken){toast("先登入 Google，才能掃描雲端專案");return;}
   const rootId=bandFolderId();
-  if(!rootId){$("cloudScanStatus").textContent="先填樂團共用資料夾連結，才能掃描";return;}
+  if(!rootId){$("cloudScanStatus").textContent="樂團共用資料夾設定異常，無法掃描";return;}
   if(cloudBusy)return;
   setCloudBusy(true,"掃描中…");
   $("cloudScanStatus").textContent="掃描樂團雲端中（主團＋副團）…";
@@ -2339,7 +2309,7 @@ function reorderLayout(){
   const hero=wrap.querySelector(".hero"),tabs=wrap.querySelector(".teamTabs");
   const order=[hero,$("helpPanel"),tabs,wrap.querySelector(".hint"),$("cloudBar"),$("identityPanel"),$("projectPanel"),
     wrap.querySelector(".transport"),$("arrPanel"),$("pendingArea"),$("tracksPanel"),$("micPanel"),
-    $("mixerPanel"),$("cloudPanel"),$("cloudSetupPanel")];
+    $("mixerPanel")];
   for(const el of order)if(el)wrap.appendChild(el);
   const foot=wrap.querySelector("p.hint[style*='text-align:center']");if(foot)wrap.appendChild(foot);
 }
@@ -2446,16 +2416,7 @@ function bindEvents(){
     if(monitorGain)monitorGain.gain.setTargetAtTime(e.target.checked?0.9:0,audioCtx.currentTime,0.02);
     if(e.target.checked)toast("監聽已開 — 請確認戴著耳機，避免回授");
   });
-  $("btnSaveClient").addEventListener("click",async()=>{
-    await idb("settings","readwrite",st=>{st.put($("clientId").value.trim(),"googleClientId");st.put($("bandFolder").value.trim(),"bandFolder");});
-    toast("雲端設定已儲存到這台裝置");updateCloudBanner();processCloudQueue();if(gToken)scanCloudProjects();
-  });
   $("btnGoogleLogin").addEventListener("click",googleLogin);
-  $("btnGoogleLogout").addEventListener("click",()=>{
-    if(gToken&&window.google)google.accounts.oauth2.revoke(gToken,()=>{});
-    gToken=null;setCloudEnabled(false);$("googleStatus").textContent="已登出";updateCloudBanner();
-    cloudProjects=[];cloudScanned=false;$("cloudScanStatus").textContent="登入後會自動掃描主團／副團已建立的專案";renderCloudProjects();
-  });
   $("btnUpload").addEventListener("click",uploadToDrive);
   $("btnCloudRefresh").addEventListener("click",()=>scanCloudProjects());
   document.querySelectorAll("[data-cloud-choice]").forEach(b=>
@@ -2469,7 +2430,6 @@ function bindEvents(){
   });
   window.addEventListener("resize",()=>{drawRuler(seekSec);drawArrangement(seekSec);});
   window.addEventListener("online",()=>processCloudQueue());
-  ["clientId","bandFolder"].forEach(id=>$(id).addEventListener("input",()=>updateCloudBanner()));
 }
 async function init(){
   reorderLayout();
@@ -2494,10 +2454,7 @@ async function init(){
     $("normalizeOn").checked=normalizeOn;
     const savedGain=await idb("settings","readonly",st=>st.get("micGainDb"));
     if(savedGain!==undefined&&savedGain!==null)setMicGainDb(savedGain,false);
-    const cid=await idb("settings","readonly",st=>st.get("googleClientId"));
-    $("clientId").value=cid?cid:DEFAULT_GOOGLE_CLIENT_ID;
-    const bf=await idb("settings","readonly",st=>st.get("bandFolder"));
-    $("bandFolder").value=bf?bf:DEFAULT_BAND_FOLDER;
+    applyBuiltInCloudSettings();
     const lastId=await idb("settings","readonly",st=>st.get("lastProjectId:main"))||await idb("settings","readonly",st=>st.get("lastProjectId"));
     if(lastId&&await loadProjectById(lastId)){await refreshProjectList();return;}
   }catch(e){}
