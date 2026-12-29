@@ -302,7 +302,6 @@ body{font-size:16px}
  <p class="sub">選好身分，只能錄自己那軌（前端防呆）。</p>
  <div class="row">
   <label class="field">我的身分 <select id="identitySelect" aria-label="選擇我的團別與聲部"></select></label>
-  <label class="switch"><input type="checkbox" id="adminMode"> 管理者（錄全部）</label>
   <span class="status" id="identityStatus"></span>
  </div>
  <div class="modeRow" style="margin-top:10px" role="group" aria-label="練習或錄音模式">
@@ -495,6 +494,11 @@ let project=null;           // {id,name,bpm,beatsPerBar,tracks:[...]}
 let armedId=null;
 let audioCtx=null, masterGain=null, masterComp=null, masterAnalyser=null, masterVol=1.25, normalizeOn=true;
 let identity={team:"main",name:"丁香",part:"S",admin:false};
+const ADMIN_EMAIL="fursoundacapella@gmail.com";
+let loggedInEmail="";
+function isAdminEmail(email){return String(email||"").trim().toLowerCase()===ADMIN_EMAIL;}
+function isAdmin(){return isAdminEmail(loggedInEmail);}
+function syncAdminFromLogin(){identity.admin=isAdmin();}
 let uiMode="practice"; // practice | record
 let seekSec=0, pendingTake=null; // {trackId,blob,duration,mime,source}
 let monitorLoadedFor="";const practiceMutedProjects=new Set();
@@ -645,7 +649,7 @@ async function loadMonitor(p){
 }
 function isOwnTrack(t){return identity.team===(project?project.team:currentTeam)&&identity.name===t.name&&identity.part===t.part;}
 function applyPracticeMute(save=true){
-  if(!project||uiMode!=="practice"||identity.admin)return;
+  if(!project||uiMode!=="practice"||isAdmin())return;
   if(practiceMutedProjects.has(project.id))return;
   practiceMutedProjects.add(project.id);
   for(const t of project.tracks)if(isOwnTrack(t))t.muted=true;
@@ -1117,7 +1121,7 @@ async function startRecording(track){
   if(!track){toast("在自己那軌按紅色錄音");return;}
   if(uiMode!=="record"){setMode("record");}
   if(!canRecordIdentity(identity,project.team,track)){
-    toast(track.type==="reference"?"參考音軌不能錄音，只能匯入音檔":"這不是你的音軌。一般團員只能錄自己那軌；管理者請開管理者模式。");return;}
+    toast(track.type==="reference"?"參考音軌不能錄音，只能匯入音檔":"這不是你的音軌。一般團員只能錄自己那軌；管理者請登入樂團帳號 fursoundacapella@gmail.com。");return;}
   if(pendingTake&&pendingTake.trackId===track.id)pendingTake=null;
   if(!micStream){const ok=await openMic();if(!ok)return;}
   await ensureRecWorklet();
@@ -1190,7 +1194,7 @@ function bindTrack(el,t){
       else if(act==="mute"){t.muted=!t.muted;btn.classList.toggle("on-m",t.muted);applyLiveMix();persistMonitor();drawArrangement(seekSec);}
       else if(act==="solo"){t.solo=!t.solo;btn.classList.toggle("on-s",t.solo);el.classList.toggle("soloed",t.solo);applyLiveMix();persistMonitor();drawArrangement(seekSec);}
       else if(act==="upload"){
-        if(!identity.admin&&!isOwnTrack(t)&&t.type!=="reference"){toast("一般團員只能匯入自己的音軌；參考音軌可由管理者匯入。");return;}
+        if(!isAdmin()&&!isOwnTrack(t)&&t.type!=="reference"){toast("一般團員只能匯入自己的音軌；參考音軌可由管理者匯入。");return;}
         q('[data-role="file"]').click();}
       else if(act==="download"){if(t.blob)downloadBlob(t.blob,safeName(t.name)+"-"+(t.fileName||"track")+"."+extForMime(t.mime));}
       else if(act==="toggleType"){t.type=t.type==="reference"?"vocal":"reference";renderTracks();scheduleSave();toast(t.type==="reference"?"已改為參考音軌，預設不納入混音匯出":"已改為人聲音軌");}
@@ -1600,10 +1604,17 @@ function googleLogin(){
   }
   tokenClient=google.accounts.oauth2.initTokenClient({
     client_id:clientId,scope:DRIVE_SCOPE,
-    callback:resp=>{
+    callback:async resp=>{
       if(resp.error){$("googleStatus").textContent="登入失敗："+resp.error;return;}
       gToken=resp.access_token;
-      $("googleStatus").innerHTML="已登入 Google <b>●</b> 可以上傳/下載專案";
+      loggedInEmail="";
+      try{
+        const about=await (await driveFetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)")).json();
+        loggedInEmail=((about.user&&about.user.emailAddress)||"").trim().toLowerCase();
+      }catch(e){loggedInEmail="";}
+      if(!gToken)return;
+      syncAdminFromLogin();updateIdentityUI();if(project)renderTracks();
+      $("googleStatus").innerHTML="已登入 "+(loggedInEmail||"Google")+" <b>●</b> "+(isAdmin()?"管理者":"一般團員");
       setCloudEnabled(true);
       scanCloudProjects(); // 登入後自動掃描主團/副團已建立的專案
       processCloudQueue(); // 登入後自動補傳待上傳佇列
@@ -1614,7 +1625,7 @@ function googleLogin(){
 async function driveFetch(url,opts){
   opts=opts||{};opts.headers=Object.assign({Authorization:"Bearer "+gToken},opts.headers||{});
   const r=await fetch(url,opts);
-  if(r.status===401){gToken=null;setCloudEnabled(false);$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");}
+  if(r.status===401){gToken=null;loggedInEmail="";syncAdminFromLogin();updateIdentityUI();if(project)renderTracks();setCloudEnabled(false);$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");}
   if(!r.ok)throw new Error("Drive API "+r.status+"："+(await r.text()).slice(0,200));
   return r;
 }
@@ -2285,17 +2296,17 @@ function buildIdentityOptions(){
     sel.appendChild(o);
   }
   sel.value=identity.team+"|"+identity.name+"|"+identity.part;
-  $("adminMode").checked=!!identity.admin;
   updateIdentityUI();
 }
 function updateIdentityUI(){
   const st=$("identityStatus");
-  if(st)st.textContent=identity.admin?"管理者：可錄全部音軌":"只能錄 "+teamLabel(identity.team)+" "+identity.part+" "+identity.name+" 這一軌";
+  syncAdminFromLogin();
+  if(st)st.textContent=isAdmin()?"管理者（"+loggedInEmail+"）：可錄全部音軌":"一般團員：只能錄 "+teamLabel(identity.team)+" "+identity.part+" "+identity.name+" 這一軌"+(loggedInEmail?"（"+loggedInEmail+"）":"（尚未登入）");
   $("modePractice").classList.toggle("active",uiMode==="practice");
   $("modeRecord").classList.toggle("active",uiMode==="record");
 }
 async function persistIdentityMode(){
-  try{await idb("settings","readwrite",st=>{st.put(identity,"identity");st.put(uiMode,"uiMode");st.put(masterVol,"masterVol");st.put(normalizeOn,"normalizeOn");});}catch(e){}
+  try{await idb("settings","readwrite",st=>{st.put({team:identity.team,name:identity.name,part:identity.part},"identity");st.put(uiMode,"uiMode");st.put(masterVol,"masterVol");st.put(normalizeOn,"normalizeOn");});}catch(e){}
 }
 function setMode(mode){
   uiMode=mode==="record"?"record":"practice";
@@ -2327,12 +2338,11 @@ function bindEvents(){
   $("btnStop").addEventListener("click",()=>{stopAll();seekSec=0;$("clock").textContent="0:00.0";drawRuler(0);drawArrangement(0);});
   $("identitySelect").addEventListener("change",async e=>{
     const [team,name,part]=e.target.value.split("|");
-    identity={team,name,part,admin:$("adminMode").checked};
+    identity={team,name,part,admin:isAdmin()};
     updateIdentityUI();persistIdentityMode();
     if(team!==currentTeam)await switchTeam(team);
     applyPracticeMute();renderTracks();
   });
-  $("adminMode").addEventListener("change",e=>{identity.admin=e.target.checked;updateIdentityUI();persistIdentityMode();renderTracks();});
   $("modePractice").addEventListener("click",()=>setMode("practice"));
   $("modeRecord").addEventListener("click",()=>setMode("record"));
   $("masterVol").addEventListener("input",e=>{
@@ -2440,7 +2450,7 @@ async function init(){
   updateMicGainUI();
   try{
     const savedIdentity=await idb("settings","readonly",st=>st.get("identity"));
-    if(savedIdentity&&TEAMS[savedIdentity.team])identity=savedIdentity;
+    if(savedIdentity&&TEAMS[savedIdentity.team])identity={team:savedIdentity.team,name:savedIdentity.name,part:savedIdentity.part,admin:false};
     const savedMode=await idb("settings","readonly",st=>st.get("uiMode"));
     if(savedMode)uiMode=savedMode;
     const savedMaster=await idb("settings","readonly",st=>st.get("masterVol"));
