@@ -52,6 +52,9 @@ button{min-height:38px;cursor:pointer}
 .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--coral));transition:width .1s linear}
 /* ---------- panels ---------- */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0}
+.cloudBar{border-color:var(--teal);padding:12px 14px}
+.cloudBar .btn.primary{font-size:16px;padding:11px 20px}
+.cloudBarTitle{font-weight:900;font-size:16px}
 .panel h2{margin:0 0 4px;font-size:17px;font-weight:900}
 .panel h2 .en{font-family:Archivo,sans-serif;font-size:11px;letter-spacing:.16em;color:var(--teal);margin-left:8px}
 .panel .sub{color:var(--mut);font-size:13px;line-height:1.65;margin:0 0 10px}
@@ -286,6 +289,15 @@ body{font-size:16px}
     <button type="button" class="teamTab sub" id="tabSub" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><span>副團<small>羅夏・史蒂諾斯・傑德・恢恢・羽狐・慕提</small></span></button>
   </div>
   <p class="hint" style="margin:6px 2px"><span class="teamBadge main" id="teamBadge">主團</span>　<span class="syncPill" id="syncPill"><i></i><span id="syncPillText">雲端同步：尚未登入</span></span></p>
+  <section class="panel cloudBar" id="cloudBar" aria-label="樂團雲端登入">
+    <div class="row">
+      <span class="cloudBarTitle">樂團雲端</span>
+      <button type="button" class="btn primary" id="btnGoogleLogin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7z"/></svg>使用 Google 登入</button>
+      <button type="button" class="btn" id="btnGoogleLogout" disabled>登出</button>
+      <span class="status" id="googleStatus">尚未登入</span>
+    </div>
+    <p class="sub" style="margin:8px 0 0">設定已內建，登入即可同步，不用再設定。</p>
+  </section>
 <section class="panel" id="identityPanel">
  <h2>我是誰・使用模式<span class="en">IDENTITY & MODE</span></h2>
  <p class="sub">選好身分，只能錄自己那軌（前端防呆）。</p>
@@ -419,19 +431,14 @@ body{font-size:16px}
   </details>
 
   <!-- google drive -->
-  <details class="panel" id="cloudPanel"><summary>樂團 Google 雲端</summary>
-    <p class="sub">登入後自動掃描、同步專案。</p>
+  <details class="panel" id="cloudPanel"><summary>樂團 Google 雲端（進階設定）</summary>
+    <p class="sub">登入在頁面上方。這裡掃描專案、改設定。</p>
     <div class="row">
       <input class="txt grow" id="clientId" value="794584086011-s2m3k71mn3o67jf4am22iihmmo647hp3.apps.googleusercontent.com" placeholder="Google OAuth Client ID（xxxx.apps.googleusercontent.com）" aria-label="Google OAuth Client ID" autocomplete="off">
     </div>
     <div class="row" style="margin-top:8px">
       <input class="txt grow" id="bandFolder" value="https://drive.google.com/drive/folders/1v_FN5iZvdcbYyNjE3rMepEWr-5Skn8xr" placeholder="樂團共用資料夾連結或 ID（drive.google.com/drive/folders/…）" aria-label="樂團共用資料夾連結或 ID" autocomplete="off">
       <button class="btn" id="btnSaveClient">儲存設定</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button class="btn primary" id="btnGoogleLogin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7z"/></svg>使用 Google 登入</button>
-      <button class="btn" id="btnGoogleLogout" disabled>登出</button>
-      <span class="status" id="googleStatus">尚未登入</span>
     </div>
     <div class="row" style="margin-top:10px">
       <button class="btn coral" id="btnUpload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>立即同步</button>
@@ -1617,7 +1624,7 @@ function setCloudEnabled(on){
 }
 function googleLogin(){
   const clientId=$("clientId").value.trim();
-  if(!clientId){toast("先完成下方 Google 設定，把 Client ID 填進來");return;}
+  if(!clientId){toast("Client ID 是空的，到頁面下方雲端進階設定填回");return;}
   if(!(window.google&&google.accounts&&google.accounts.oauth2)){
     toast("Google 登入元件還沒載入，檢查網路後再試");return;
   }
@@ -2330,7 +2337,7 @@ function setMode(mode){
 function reorderLayout(){
   const wrap=document.querySelector(".wrap");if(!wrap)return;
   const hero=wrap.querySelector(".hero"),tabs=wrap.querySelector(".teamTabs");
-  const order=[hero,$("helpPanel"),tabs,wrap.querySelector(".hint"),$("identityPanel"),$("projectPanel"),
+  const order=[hero,$("helpPanel"),tabs,wrap.querySelector(".hint"),$("cloudBar"),$("identityPanel"),$("projectPanel"),
     wrap.querySelector(".transport"),$("arrPanel"),$("pendingArea"),$("tracksPanel"),$("micPanel"),
     $("mixerPanel"),$("cloudPanel"),$("cloudSetupPanel")];
   for(const el of order)if(el)wrap.appendChild(el);
@@ -2488,9 +2495,9 @@ async function init(){
     const savedGain=await idb("settings","readonly",st=>st.get("micGainDb"));
     if(savedGain!==undefined&&savedGain!==null)setMicGainDb(savedGain,false);
     const cid=await idb("settings","readonly",st=>st.get("googleClientId"));
-    $("clientId").value=(cid===undefined||cid===null)?DEFAULT_GOOGLE_CLIENT_ID:cid;
+    $("clientId").value=cid?cid:DEFAULT_GOOGLE_CLIENT_ID;
     const bf=await idb("settings","readonly",st=>st.get("bandFolder"));
-    $("bandFolder").value=(bf===undefined||bf===null)?DEFAULT_BAND_FOLDER:bf;
+    $("bandFolder").value=bf?bf:DEFAULT_BAND_FOLDER;
     const lastId=await idb("settings","readonly",st=>st.get("lastProjectId:main"))||await idb("settings","readonly",st=>st.get("lastProjectId"));
     if(lastId&&await loadProjectById(lastId)){await refreshProjectList();return;}
   }catch(e){}
