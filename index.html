@@ -267,25 +267,36 @@ body{font-size:16px}
   <header class="hero">
     <div class="kicker">FURSOUND RHYTHM · MULTITRACK STUDIO v0.1</div>
     <h1>多音軌<span class="slant">雲端錄音室</span></h1>
-    <p>大家各自在家錄，鳴槍倒數對齊起始點，邊聽別人邊唱自己的聲部。錄音為<b>無損 WAV（48kHz／24-bit 單聲道）</b>，所有錄音都會<b>自動存到樂團 Google 雲端資料夾</b>（主團／副團／歌名／tracks／團員），不用手動上傳；未登入時先存本機排隊，登入後自動補傳。</p>
+    <p>邊聽別人邊錄自己的聲部，錄完自動存樂團雲端。</p>
   </header>
+  <details class="panel" id="helpPanel" open>
+    <summary>使用說明</summary>
+    <ol>
+      <li>戴耳機，選身分，登入 Google。</li>
+      <li>練習模式聽別人；錄音模式在自己那軌按紅色錄音。</li>
+      <li>預備拍結束開唱，唱完按停止。</li>
+      <li>試聽後按「提交新版」，自動上傳雲端，舊版保留。</li>
+      <li>對不齊就拖波形或調 offset。</li>
+      <li>雲端專案登入後自動掃描，點「下載開啟」接力。</li>
+    </ol>
+  </details>
 
   <div class="teamTabs" role="tablist" aria-label="主團副團切換">
     <button type="button" class="teamTab main active" id="tabMain" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l2.2 4.8L19.5 9l-3.8 3.6.9 5.2L12 15.3l-4.6 2.5.9-5.2L4.5 9l5.3-1.2z"/></svg><span>主團<small>丁香・蒼鴞・班尼・麥獅・汪歐・庫諾</small></span></button>
     <button type="button" class="teamTab sub" id="tabSub" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><span>副團<small>羅夏・史蒂諾斯・傑德・恢恢・羽狐・慕提</small></span></button>
   </div>
-  <p class="hint" style="margin:6px 2px">目前團別：<span class="teamBadge main" id="teamBadge">主團</span>　主團與副團完全分開儲存。　<span class="syncPill" id="syncPill"><i></i><span id="syncPillText">雲端同步：尚未登入</span></span></p>
+  <p class="hint" style="margin:6px 2px"><span class="teamBadge main" id="teamBadge">主團</span>　<span class="syncPill" id="syncPill"><i></i><span id="syncPillText">雲端同步：尚未登入</span></span></p>
 <section class="panel" id="identityPanel">
  <h2>我是誰・使用模式<span class="en">IDENTITY & MODE</span></h2>
- <p class="sub">先選自己的團別與聲部，瀏覽器會記住。一般團員只能錄自己的音軌（前端防呆，不是真正權限，雲端權限仍以 Google 分享設定為準）；管理者模式可操作全部音軌。</p>
+ <p class="sub">選好身分，只能錄自己那軌（前端防呆）。</p>
  <div class="row">
   <label class="field">我的身分 <select id="identitySelect" aria-label="選擇我的團別與聲部"></select></label>
-  <label class="switch"><input type="checkbox" id="adminMode"> 管理者模式（可錄全部音軌）</label>
+  <label class="switch"><input type="checkbox" id="adminMode"> 管理者（錄全部）</label>
   <span class="status" id="identityStatus"></span>
  </div>
  <div class="modeRow" style="margin-top:10px" role="group" aria-label="練習或錄音模式">
-  <button type="button" class="modeBtn practice active" id="modePractice">🎧 練習模式<small style="display:block;font-size:12.5px;font-weight:600">預設靜音自己的聲部，聽別人練</small></button>
-  <button type="button" class="modeBtn record" id="modeRecord">● 錄音模式<small style="display:block;font-size:12.5px;font-weight:600">在自己音軌按錄音，錄完先試聽再提交</small></button>
+  <button type="button" class="modeBtn practice active" id="modePractice">🎧 練習模式<small style="display:block;font-size:12.5px;font-weight:600">聽別人練</small></button>
+  <button type="button" class="modeBtn record" id="modeRecord">● 錄音模式<small style="display:block;font-size:12.5px;font-weight:600">錄自己那軌</small></button>
  </div>
 </section>
 
@@ -299,7 +310,7 @@ body{font-size:16px}
       <div class="countflash" id="countFlash" aria-live="polite"></div>
     </div>
     <details class="adv" id="advTransport" open>
-      <summary>⚙ 進階設定：速度 / 拍號 / 鳴槍倒數 / 節拍器</summary>
+      <summary>⚙ 速度・拍號・預備拍</summary>
       <div class="trow" style="margin-top:6px">
       <label class="field">速度 <input type="number" id="bpm" min="30" max="300" step="1" value="96"> BPM</label>
       <label class="field">拍號
@@ -309,7 +320,7 @@ body{font-size:16px}
         <select id="countIn"><option value="0">不使用預備拍</option><option value="0.5">0.5 小節</option><option value="1" selected>1 小節</option><option value="1.5">1.5 小節</option><option value="2">2 小節</option><option value="2.5">2.5 小節</option><option value="3">3 小節</option><option value="4">4 小節</option></select>
       </label>
       <label class="switch"><input type="checkbox" id="metroOn"> 節拍器全程</label>
-      <label class="switch"><input type="checkbox" id="normalizeOn" checked> 音量正規化（非破壞，只放大播放）</label>
+      <label class="switch"><input type="checkbox" id="normalizeOn" checked> 音量正規化</label>
       </div>
     </details>
     <div class="row" style="margin-top:8px">
@@ -323,9 +334,9 @@ body{font-size:16px}
   <!-- project -->
   <section class="panel" id="projectPanel">
     <h2>專案<span class="en">PROJECT</span></h2>
-    <p class="sub">專案與音檔先自動存在這台裝置（IndexedDB），並自動同步到樂團 Google 雲端；尚未存到雲端的會明顯標示並排隊補傳。</p>
+    <p class="sub">自動存本機並同步雲端。</p>
     <div class="row">
-      <input class="txt grow" id="projName" placeholder="專案名稱，例如：Try Everything 練習版" aria-label="專案名稱">
+      <input class="txt grow" id="projName" placeholder="專案名稱（歌名）" aria-label="專案名稱">
       <button class="btn primary" id="btnSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>儲存專案</button>
       <button class="btn" id="btnNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新專案</button>
     </div>
@@ -344,22 +355,21 @@ body{font-size:16px}
   </section>
 
   <!-- mic -->
-  <details class="panel" id="micPanel"><summary>麥克風與監聽設定（錄音前展開）</summary>
-    <h2>麥克風與監聽<span class="en">MIC &amp; MONITOR</span></h2>
-    <p class="sub"><span class="warn">請戴耳機錄音</span>，不然喇叭的聲音會被麥克風收回去、還可能回授尖叫。錄音是<b>無損 WAV 48kHz／24-bit 單聲道</b>，回音消除、降噪、自動增益預設全部關閉保原音（需要時可手動打開）。聲音太小就拉高下方<b>錄音輸入增益</b>（預設 +6 dB，約 2 倍；最高 +24 dB），錄音、監聽與電平表都會一起變大；<b>削波紅燈亮起代表太大聲會破音，請把增益調低一點</b>。無損檔比較大，約 <b>8.6 MB／分鐘</b>（3 分鐘約 26 MB），上傳雲端前請留意網路與容量。</p>
+  <details class="panel" id="micPanel"><summary>麥克風與監聽</summary>
+    <p class="sub"><span class="warn">請戴耳機</span>。電平衝到 70～85% 最剛好，削波亮燈就調低增益。</p>
     <div class="row">
       <button class="btn primary" id="btnMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>開啟麥克風</button>
-      <select class="txt grow" id="micDevice" aria-label="選擇麥克風裝置"><option value="">預設麥克風（開啟後可選裝置）</option></select>
+      <select class="txt grow" id="micDevice" aria-label="選擇麥克風裝置"><option value="">預設麥克風</option></select>
     </div>
     <div class="row" style="margin-top:8px">
       <label class="gainCtl" for="micGainDb">錄音輸入增益
         <input type="range" id="micGainDb" min="0" max="24" step="0.5" value="6" aria-label="錄音輸入增益，0 到 +24 dB">
         <span class="gainVal" id="micGainVal">+6.0 dB（約 2.0 倍）</span>
       </label>
-      <span class="hint">0～+24 dB，預設 +6 dB；設定會存在這台裝置，下次打開自動套用。</span>
+      
     </div>
     <div class="row" style="margin-top:8px">
-      <span class="hint">輸入電平（增益後）</span>
+      <span class="hint">電平</span>
       <div class="meter"><i id="levelBar"></i></div>
       <span class="clipLed" id="clipLed" aria-label="削波警告燈">削波</span>
       <label class="switch"><input type="checkbox" id="monitorOn"> 監聽自己的聲音</label>
@@ -367,15 +377,15 @@ body{font-size:16px}
       <label class="switch"><input type="checkbox" id="noiseSupp"> 降噪</label>
       <label class="switch"><input type="checkbox" id="autoGain"> 自動增益</label>
     </div>
-    <p class="hint" id="micStatus">尚未開啟麥克風。第一次錄音時瀏覽器會跳出授權視窗，選「允許」就好；手機請用 Chrome / Safari 直接開啟本頁，內建瀏覽器可能擋麥克風。無損 WAV 約 8.6 MB／分鐘。</p>
+    <p class="hint" id="micStatus">尚未開啟麥克風。</p>
   
 
   </details>
   <section class="panel" id="arrPanel">
-    <h2>全音軌時序總面板<span class="en">ARRANGEMENT</span></h2>
-    <p class="sub">所有聲部波形在同一條時間軸，點或拖曳可定位播放位置；offset 調整後波形位置會同步移動。靜音／未獨奏的軌會變暗。</p>
+    <h2>時序面板<span class="en">ARRANGEMENT</span></h2>
+    <p class="sub">點波形定位播放位置。</p>
     <div class="row"><label class="field">時間軸縮放 <input type="range" id="arrZoom" min="18" max="160" step="2" value="52" aria-label="時間軸縮放"></label>
-    <span class="status" id="seekStatus">播放位置 0:00.0（點波形區定位）</span></div>
+    <span class="status" id="seekStatus">0:00.0</span></div>
     <div class="arrWrap" id="arrWrap"><div class="arrInner" id="arrInner"><canvas id="arrangement" aria-label="全音軌波形時間軸"></canvas></div></div>
     <canvas id="ruler" hidden></canvas>
   </section>
@@ -389,7 +399,7 @@ body{font-size:16px}
       <button class="btn" id="btnAddRef">＋ 參考音軌</button>
       <button class="btn" id="btnAddTrack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新增音軌</button>
     </div>
-    <p class="hint" style="margin:4px 2px">切到錄音模式後，在<b>自己那軌</b>按紅色錄音，鳴槍預備拍完就開唱；錄完先暫存試聽，提交才會成為新版，舊版保留在雲端。M／S、音量、聲像都是你個人的監聽設定，不會影響其他團員。</p>
+    <p class="hint" style="margin:4px 2px">錄音模式下，在自己那軌按紅色錄音。</p>
     <div class="legend" aria-label="聲部顏色圖例">
       <span><i style="background:var(--pS)"></i>S 女高音</span>
       <span><i style="background:var(--pA)"></i>A 女低音</span>
@@ -403,15 +413,14 @@ body{font-size:16px}
   </section>
 
   <details class="panel" id="mixerPanel">
-    <summary>混音台 MIXER（個人監聽音量，推桿可放大到 200%）</summary>
-    <p class="sub">每軌推桿即時控制音量，M 靜音、S 獨奏與上方音軌同步。錄音中也能即時開關別人的聲音。</p>
+    <summary>混音台 MIXER</summary>
+    
     <div class="mixer" id="mixer"></div>
   </details>
 
   <!-- google drive -->
-  <details class="panel" id="cloudPanel"><summary>專案儲存與樂團 Google 雲端管理（低頻功能，點開）</summary>
-    <h2>樂團 Google 雲端<span class="en">BAND GOOGLE DRIVE</span></h2>
-    <p class="sub">所有專案統一存在<b>樂團 Google 帳號</b>的共用資料夾裡（不是個人帳號），底下自動分「主團／副團」子資料夾，每首歌一個子資料夾（含 project.json 與各軌音檔）。團員用自己的 Google 帳號登入本頁即可接力下載；<b>錄完一軌會自動上傳到樂團雲端，不用按上傳</b>，專案設定變更也會自動同步 project.json。未登入或未填資料夾時，錄音先存本機並排入待上傳佇列，登入／填好後自動補傳。樂團的 Client ID 與共用資料夾已內建為預設值，團員打開頁面按「使用 Google 登入」即可；需要更換時仍可修改下方欄位並儲存。</p>
+  <details class="panel" id="cloudPanel"><summary>樂團 Google 雲端</summary>
+    <p class="sub">登入後自動掃描、同步專案。</p>
     <div class="row">
       <input class="txt grow" id="clientId" value="794584086011-s2m3k71mn3o67jf4am22iihmmo647hp3.apps.googleusercontent.com" placeholder="Google OAuth Client ID（xxxx.apps.googleusercontent.com）" aria-label="Google OAuth Client ID" autocomplete="off">
     </div>
@@ -425,60 +434,40 @@ body{font-size:16px}
       <span class="status" id="googleStatus">尚未登入</span>
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="btn coral" id="btnUpload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>立即同步全部到樂團雲端</button>
+      <button class="btn coral" id="btnUpload" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M6 10l6-6 6 6M4 20h16"/></svg>立即同步</button>
       <button class="btn primary" id="btnCloudRefresh" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span id="btnCloudRefreshLabel">掃描雲端專案</span></button>
-      <span class="status" id="cloudScanStatus">登入後會自動掃描主團／副團已建立的專案</span>
+      <span class="status" id="cloudScanStatus"></span>
     </div>
     <div class="cloudProjects" id="cloudProjectList" aria-live="polite">
-      <div class="cloudEmpty">尚未掃描。登入 Google 後會自動掃描樂團共用資料夾裡「主團／副團」底下的專案，列在這裡點選開啟。</div>
+      <div class="cloudEmpty">登入後自動掃描雲端專案。</div>
     </div>
     <div class="row" style="margin-top:8px">
-      <input class="txt grow" id="shareEmail" type="email" placeholder="團員的 Google 信箱（分享目前專案資料夾）" aria-label="分享對象信箱">
-      <select class="txt" id="shareRole" aria-label="分享權限"><option value="writer">可編輯（能接力錄）</option><option value="reader">只能看</option></select>
+      <input class="txt grow" id="shareEmail" type="email" placeholder="團員 Google 信箱" aria-label="分享對象信箱">
+      <select class="txt" id="shareRole" aria-label="分享權限"><option value="writer">可編輯</option><option value="reader">只能看</option></select>
       <button class="btn" id="btnShare" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.8 7.2M8.2 13.2l7.6 3.6"/></svg>分享</button>
       <button class="btn" id="btnCopyLink" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5"/></svg>複製分享連結</button>
     </div>
     <div class="cloudBanner" id="cloudBanner" role="alert"></div>
-    <p class="hint" id="cloudStatus">協作方式：錄完自動存樂團雲端（主團／副團分開），每軌會顯示已存雲端／上傳中／待上傳／失敗重試。同一時間不要兩個人同時改同一首歌，避免互相覆蓋。</p>
-  </details>
-
-  <!-- help -->
-  <details class="panel" id="helpPanel" open>
-    <summary>使用說明（第一次錄先看這裡）</summary>
-    <ol>
-      <li><b>戴上耳機</b>，按「開啟麥克風」並允許授權，用最用力唱的那句試音：電平表（增益後）衝到約 70～85% 最剛好；太小就拉高「錄音輸入增益」，<b>削波紅燈亮起就調低</b>，不然錄出來會破音。</li>
-      <li>確認專案名稱、速度 BPM、拍號。大家要用<b>同一個 BPM 與鳴槍倒數小節數</b>，起始點才會一致。</li>
-      <li>先選身分、切到錄音模式，在自己那軌按紅色錄音，聽完倒數嗶聲（第一拍是高音）就開唱；其他人的軌會同時播放，隨時可用 M / S 開關想聽的人。</li>
-      <li>唱完按「■ 停止」，錄音先進入暫存：可試聽個人軌／完整混音、重錄、放棄，確認後按「提交新版」才存進音軌並<b>自動上傳樂團 Google 雲端</b>，舊版保留（未登入先排隊、登入後補傳），音軌檔案自動命名為「日期｜當日版本」（例如 2026-12-28｜v1.wav），放在團員自己的資料夾，同一天再錄自動變 v2、v3。無損檔約 8.6 MB／分鐘。</li>
-      <li>如果某軌聽起來早了或晚了，拖曳它的波形或調整 offset 毫秒數微調對齊（正數 = 往後延，負數 = 提前）。</li>
-      <li>也可以在每軌「更多操作」匯入 WAV／MP3／M4A 等外部音檔（MuseScore 鋼琴、導唱、後製人聲）；已有錄音時匯入也先暫存確認，不刪舊版。參考音軌預設不納入混音匯出。</li>
-      <li>全部錄完按「匯出混音 WAV」得到成品；「匯出專案包」則是把所有分軌打包傳給別人繼續編輯。</li>
-      <li><b>接力別人的歌</b>：登入 Google 後會自動掃描樂團雲端「主團／副團」已建立的專案（也可按「掃描雲端專案」重掃），在清單點「下載開啟」就會把 project.json 與各團員音軌載入本機，直接播放或續錄自己的軌。本機已有同名專案時會先問你要合併、覆蓋還是另存，不會默默蓋掉。</li>
-    </ol>
-    <ul>
-      <li>監聽自己的聲音會有極小的延遲感，覺得不舒服就關掉監聽，只聽別人的軌跟唱。</li>
-      <li>手機錄音請關閉省電模式、不要切換 App，錄音中切走可能被系統中斷。</li>
-      <li>音軌上限 32 軌；同時播放很多軌時，舊手機可能會吃力，先把不聽的軌靜音。</li>
-    </ul>
+    <p class="hint" id="cloudStatus">不要兩人同時改同一首歌。</p>
   </details>
 
   <details class="panel" id="cloudSetupPanel">
-    <summary>樂團 Google 雲端一次性設定（約 5 分鐘，只做一次）</summary>
-    <p class="sub">先用<b>樂團 Google 帳號</b>準備共用資料夾，再建免費的 Google Cloud 專案發「通行證」（OAuth Client ID）。不用綁卡、不用付費；Client ID 本身不是密鑰，可以公開填在上面的欄位，<b>不要把任何密鑰（Client Secret）貼到聊天或本頁</b>。</p>
+    <summary>雲端一次性設定（管理者）</summary>
+    <p class="sub">已內建預設，一般團員不用設定。勿公開 Client Secret。</p>
     <ol>
-      <li><b>建共用資料夾</b>：登入樂團 Google 帳號，開 Google 雲端硬碟，新增資料夾（例如「FurSound 多音軌錄音室」）。</li>
-      <li><b>分享給團員</b>：右鍵該資料夾 → 共用 → 把每位團員的 Google 信箱加進去，權限選「編輯者」，這樣大家才能上傳自己的軌。</li>
-      <li><b>複製資料夾連結</b>：右鍵資料夾 → 複製連結，整串貼到上方「樂團共用資料夾連結或 ID」欄位，按「儲存設定」。之後所有專案都會存進這個資料夾，底下自動分主團／副團。</li>
-      <li>到 <code>console.cloud.google.com</code>（建議用樂團帳號登入），左上角建立新專案，名稱隨意（例如 FurSound Studio）。</li>
-      <li>左側選單「API 和服務 → 程式庫」，搜尋 <b>Google Drive API</b>，按「啟用」。</li>
-      <li>「API 和服務 → OAuth 同意畫面」：使用者類型選「外部」，填 App 名稱與你的信箱，其他欄位可留白，一路儲存。</li>
-      <li>在同意畫面的「測試使用者」加入樂團帳號和所有團員的 Google 信箱（App 未發布前，只有測試使用者能登入；之後想開放給所有人再送審發布）。</li>
-      <li>「API 和服務 → 憑證 → 建立憑證 → OAuth 用戶端 ID」：應用程式類型選「<b>網頁應用程式</b>」。</li>
-      <li>「已授權的 JavaScript 來源」填入你開啟本頁的網址來源（只有協定+網域，不要加路徑），例如本頁若在 <code>https://example.com/xxx</code> 就填 <code>https://example.com</code>。本機測試可加 <code>http://localhost</code>。之後換網址開啟，要回來補加新來源。</li>
-      <li>建立後複製顯示的 <b>Client ID</b>（結尾是 <code>.apps.googleusercontent.com</code>），貼到上方欄位按「儲存設定」，再按「使用 Google 登入」。</li>
-      <li>登入時 Google 會詢問是否允許本頁存取雲端硬碟檔案。因為要寫入樂團的共用資料夾（不是本頁自己建的），需要完整的 Drive 權限，按允許即可；本頁只會讀寫共用資料夾裡的專案，不會動其他檔案。</li>
+      <li>樂團帳號建共用資料夾，分享給團員（編輯者）。</li>
+      
+      <li>資料夾連結貼到上方欄位儲存。</li>
+      <li>console.cloud.google.com 建專案，啟用 Drive API。</li>
+      
+      <li>OAuth 同意畫面選「外部」，填名稱與信箱。</li>
+      <li>測試使用者加入樂團與團員信箱。</li>
+      <li>建 OAuth 用戶端 ID（網頁應用程式）。</li>
+      <li>授權來源填本頁網域（協定+網域）。</li>
+      <li>Client ID 貼到上方欄位儲存，再登入。</li>
+      <li>登入時按允許 Drive 權限。</li>
     </ol>
-    <p class="hint">團員那邊：把他們的信箱加進「測試使用者」並分享共用資料夾（編輯者）；Client ID 與共用資料夾連結已內建預設，他們用自己的帳號登入就能下載、上傳樂團雲端裡的專案。</p>
+    
   </details>
 
   <p class="hint" style="text-align:center;margin-top:18px">FurSound Rhythm · 獸出有音人聲樂團 — 敬祝 我們還有音樂</p>
@@ -488,10 +477,10 @@ body{font-size:16px}
     <h3 id="cloudModalTitle">本機已有同名專案</h3>
     <p id="cloudModalBody"></p>
     <div class="modalChoices">
-      <button class="btn primary" data-cloud-choice="merge">合併開啟<small>以雲端為底，本機獨有的錄音補進來；同名軌兩邊都有時，本機那軌另加一軌保留，不會消失。合併進來的錄音會再自動上傳回雲端。</small></button>
-      <button class="btn coral" data-cloud-choice="overwrite">覆蓋本機<small>本機同名專案改成雲端版本，本機獨有的錄音會被移除（雲端檔案不受影響）。</small></button>
-      <button class="btn" data-cloud-choice="copy">另存一份開啟<small>本機同名專案原封不動，雲端版另存為「歌名（雲端）」；之後上傳會存到雲端另一個資料夾。</small></button>
-      <button class="btn" data-cloud-choice="cancel">取消<small>不下載、不更動任何專案。</small></button>
+      <button class="btn primary" data-cloud-choice="merge">合併開啟<small>兩邊錄音都保留</small></button>
+      <button class="btn coral" data-cloud-choice="overwrite">覆蓋本機<small>本機改成雲端版</small></button>
+      <button class="btn" data-cloud-choice="copy">另存一份開啟<small>雲端版另存一份</small></button>
+      <button class="btn" data-cloud-choice="cancel">取消<small>不更動</small></button>
     </div>
   </div>
 </div>
@@ -1187,7 +1176,7 @@ function renderTracks(){
       '<button class="chip '+(t.solo?"on-s":"")+'" data-act="solo" title="獨奏（個人監聽）">'+ICONS.solo+'S 獨奏</button>'+
       '<input type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac" hidden data-role="file">'+
     '</div>'+
-    '<details class="more"><summary>更多操作：音量／聲像／對齊／匯入／下載／歷史版本</summary>'+
+    '<details class="more"><summary>更多操作</summary>'+
     '<div class="wavewrap" data-role="wave" title="左右拖曳微調對齊"><canvas width="900" height="112"></canvas>'+
       (t.hasAudio?"":'<div class="waveempty">尚無錄音 — 按「錄音」或上傳音檔</div>')+
     '</div>'+
@@ -1206,7 +1195,7 @@ function renderTracks(){
       '<button class="chip danger" data-act="clear" '+(t.hasAudio?"":"disabled")+'>清除錄音</button>'+
       '<button class="chip danger" data-act="del">'+ICONS.del+'刪除音軌</button>'+
     '</div>'+
-    '<p class="hint">歷史版本：'+esc(Object.keys(t.versionHistory||{}).sort().map(d=>d+" 到 v"+t.versionHistory[d]).join("、")||"尚無")+'。提交新版不會刪雲端舊版檔案。</p>'+
+    '<p class="hint">歷史版本：'+esc(Object.keys(t.versionHistory||{}).sort().map(d=>d+" 到 v"+t.versionHistory[d]).join("、")||"尚無")+'。舊版保留。</p>'+
     '</details>';
     list.appendChild(el);
     bindTrack(el,t);
@@ -2341,7 +2330,7 @@ function setMode(mode){
 function reorderLayout(){
   const wrap=document.querySelector(".wrap");if(!wrap)return;
   const hero=wrap.querySelector(".hero"),tabs=wrap.querySelector(".teamTabs");
-  const order=[hero,tabs,wrap.querySelector(".hint"),$("helpPanel"),$("identityPanel"),$("projectPanel"),
+  const order=[hero,$("helpPanel"),tabs,wrap.querySelector(".hint"),$("identityPanel"),$("projectPanel"),
     wrap.querySelector(".transport"),$("arrPanel"),$("pendingArea"),$("tracksPanel"),$("micPanel"),
     $("mixerPanel"),$("cloudPanel"),$("cloudSetupPanel")];
   for(const el of order)if(el)wrap.appendChild(el);
