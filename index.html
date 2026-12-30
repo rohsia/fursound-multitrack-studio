@@ -288,8 +288,10 @@ body{touch-action:pan-y}
 input,select,button{max-width:100%}
 canvas,img,video{max-width:100%}
 #arrangement{max-width:none}
-.arrWrap{overflow-x:hidden;overscroll-behavior-x:contain}
-#arrangement{touch-action:pan-y;max-width:100%}
+.arrWrap{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#arrangement{touch-action:pan-x pan-y;max-width:none;position:sticky;left:0}
+.arrZoom{display:flex;align-items:center;gap:9px;flex:1 1 260px;font-weight:900}
+.arrZoom input{flex:1;accent-color:var(--teal);height:42px;min-width:0}
 .cloudProjects{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
 .gainCtl{flex:1 1 min(320px,100%)}
 .teamTab{min-width:0}
@@ -440,7 +442,7 @@ canvas,img,video{max-width:100%}
   <section class="panel" id="arrPanel">
     <h2>時序面板<span class="en">ARRANGEMENT</span></h2>
     <p class="sub">點波形定位播放位置。</p>
-    <div class="row"><span class="status">整段 10 分鐘一次看完</span>
+    <div class="row"><label class="arrZoom">放大 <input type="range" id="arrZoom" min="0" max="100" step="1" value="0" aria-label="時間軸放大"><span class="status" id="arrZoomVal">整段</span></label>
     <span class="status" id="seekStatus">0:00.0</span></div>
     <div class="arrWrap" id="arrWrap"><div class="arrInner" id="arrInner"><canvas id="arrangement" aria-label="全音軌波形時間軸"></canvas></div></div>
     <canvas id="ruler" hidden></canvas>
@@ -497,6 +499,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let toastTimer=null;
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3200);}
 function fmtTime(s){if(!isFinite(s)||s<0)s=0;const m=Math.floor(s/60),ss=s-m*60;return m+":"+(ss<10?"0":"")+ss.toFixed(1);}
+function fmtTimeMs(s){if(!isFinite(s)||s<0)s=0;const m=Math.floor(s/60),ss=s-m*60;return m+":"+(ss<10?"0":"")+ss.toFixed(3);}
 function fmtSize(n){if(!n)return "";if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(0)+" KB";return (n/1048576).toFixed(1)+" MB";}
 const PART_COLORS={S:"#ff5a4e",A:"#f472b6",T:"#ffd166",BT:"#4ade80",B:"#60a5fa",VP:"#a78bfa"};
 function partColor(part){return PART_COLORS[String(part||"").trim().toUpperCase()]||"#2dd4bf";}
@@ -916,11 +919,11 @@ async function startPlayback(opts){
       const beat=Math.floor((now-playback.countStart)/playback.secPerBeat);
       const inBar=beat%playback.bpb+1;
       $("countFlash").textContent=playback.countBars?("♪ "+inBar):"";if(playback.countBars)setStatus("鳴槍倒數","count");
-      $("clock").textContent="-"+fmtTime(playback.musicStart-now);
+      $("clock").textContent="-"+fmtTimeMs(playback.musicStart-now);
     }else{
       if($("countFlash").textContent){$("countFlash").textContent="";setStatus(playback.recording?"錄音中":"播放中",playback.recording?"rec":"play");}
       const el=playback.startSec+(now-playback.musicStart);
-      $("clock").textContent=fmtTime(el);
+      $("clock").textContent=fmtTimeMs(el);
       $("progBar").style.width=Math.min(100,el/dur*100)+"%";
       drawRuler(el);drawArrangement(el);
       const mdata=new Uint8Array(128);
@@ -1512,44 +1515,85 @@ const peakCache=new Map();
 async function trackPeaks(t){
   if(peakCache.has(t.id))return peakCache.get(t.id);
   const buf=await getBuffer(t);if(!buf)return null;
-  const N=1200,data=buf.getChannelData(0),peaks=new Float32Array(N);
+  const N=24000,data=buf.getChannelData(0),peaks=new Float32Array(N);
   const step=Math.max(1,Math.floor(data.length/N));
   for(let i=0;i<N;i++){let pk=0;const st=i*step;for(let j=0;j<step;j+=Math.max(1,step>>4))pk=Math.max(pk,Math.abs(data[st+j]||0));peaks[i]=pk;}
   const out={peaks,duration:buf.duration};peakCache.set(t.id,out);if(buf.duration>(t.duration||0))t.duration=buf.duration;return out;
 }
-let arrDrawToken=0,lastArrHead=-99,lastArrAt=0,arrPxPerSec=52;
+let arrDrawToken=0,lastArrHead=-99,lastArrAt=0,arrPxPerSec=52,arrZoom=1;
 async function drawArrangement(playheadSec){
-  const c=$("arrangement");if(!c||!project)return;
+  const c=$("arrangement"),wrap=$("arrWrap");if(!c||!wrap||!project)return;
   const nowMs=performance.now();
-  if(playback&&Math.abs((playheadSec||0)-lastArrHead)<0.08&&nowMs-lastArrAt<120)return;
+  if(playback&&Math.abs((playheadSec||0)-lastArrHead)<Math.min(0.08,1/Math.max(1,arrPxPerSec))&&nowMs-lastArrAt<33)return;
   lastArrHead=playheadSec||0;lastArrAt=nowMs;
   const token=++arrDrawToken;
   const labelW=104,laneH=42,rulerH=34;
   const dur=timelineDuration(0);
-  const wrapW=(($("arrWrap")||{}).clientWidth)||900;
-  const pxPerSec=Math.max(0.1,(wrapW-labelW-4)/dur); // 整首塞進面板寬度，一次看完不用捲
+  const viewW=wrap.clientWidth||900;
+  const basePx=Math.max(0.1,(viewW-labelW-4)/dur);
+  const pxPerSec=basePx*arrZoom;
   arrPxPerSec=pxPerSec;
-  const W=Math.ceil(labelW+dur*pxPerSec),H=rulerH+project.tracks.length*laneH;
-  const dpr=Math.min(window.devicePixelRatio||1,Math.max(1,14000/W));
-  c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);c.style.width=W+"px";c.style.height=H+"px";
+  const totalW=Math.ceil(labelW+dur*pxPerSec),H=rulerH+project.tracks.length*laneH;
+  const inner=$("arrInner");if(inner){inner.style.width=totalW+"px";inner.style.height=H+"px";}
+  const scrollX=Math.min(wrap.scrollLeft,Math.max(0,totalW-viewW));
+  const W=viewW;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}
+  c.style.width=W+"px";c.style.height=H+"px";
   const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  const X=sec=>labelW+sec*pxPerSec-scrollX;
   ctx.fillStyle="#0a1416";ctx.fillRect(0,0,W,H);
   ctx.font="11px Archivo,sans-serif";ctx.textBaseline="top";
-  // 深色背景，只畫整分鐘格線與刻度，避免密集線條變成淺灰一片
-  ctx.fillStyle="#0a1416";ctx.fillRect(labelW,rulerH,W-labelW,H-rulerH);
-  for(let sec=0;sec<=dur+0.001;sec+=60){
-    const x=labelW+sec*pxPerSec;
-    ctx.strokeStyle="rgba(157,184,180,.28)";
-    ctx.beginPath();ctx.moveTo(x,rulerH-8);ctx.lineTo(x,H);ctx.stroke();
-    ctx.fillStyle="rgba(195,216,212,.9)";
-    const label=Math.floor(sec/60)+":00";
-    ctx.fillText(label,Math.min(x+3,W-34),rulerH-14);
+  // 刻度：依放大倍率自動選間隔，最細到 1ms
+  const steps=[0.001,0.002,0.005,0.01,0.02,0.05,0.1,0.2,0.5,1,2,5,10,15,30,60,120,300];
+  const minor=steps.find(st=>st*pxPerSec>=8)||300;
+  const major=steps.find(st=>st*pxPerSec>=64)||300;
+  const t0=Math.max(0,(scrollX)/pxPerSec),t1=Math.min(dur,(scrollX+W-labelW)/pxPerSec);
+  const fmtTick=sec=>{if(major<1&&sec<1)return Math.round(sec*1000)+"ms";if(major<1)return fmtTimeMs(sec);if(major<60)return fmtTimeMs(sec);return Math.floor(sec/60)+":00";};
+  ctx.save();ctx.beginPath();ctx.rect(labelW,0,W-labelW,H);ctx.clip();
+  for(let sec=Math.floor(t0/minor)*minor;sec<=t1+minor;sec+=minor){
+    if(sec<0)continue;const x=X(sec);if(x<labelW-2||x>W+2)continue;
+    const isMajor=Math.abs(sec/major-Math.round(sec/major))<1e-6;
+    ctx.strokeStyle=isMajor?"rgba(157,184,180,.35)":"rgba(157,184,180,.14)";
+    ctx.beginPath();ctx.moveTo(x,isMajor?rulerH-10:rulerH-5);ctx.lineTo(x,H);ctx.stroke();
+    if(isMajor){ctx.fillStyle="rgba(195,216,212,.95)";ctx.fillText(fmtTick(sec),Math.min(x+3,W-70),rulerH-22);}
   }
+  ctx.restore();
   for(let i=0;i<project.tracks.length;i++){
     const t=project.tracks[i],y=rulerH+i*laneH;
     const pend=(pendingTake&&pendingTake.trackId===t.id)?pendingTake:null;
     const dim=!audible(t)&&!pend;
     ctx.globalAlpha=dim?0.32:1;
+    ctx.save();ctx.beginPath();ctx.rect(labelW,y,W-labelW,laneH);ctx.clip();
+    const drawWave=(peaks,duration,color)=>{
+      const off=t.offsetMs/1000,x0=X(off),waveW=duration*pxPerSec;
+      if(x0+waveW<labelW||x0>W)return;
+      ctx.fillStyle=color;
+      const colW=waveW>4000?1:2;
+      const startCol=Math.max(0,Math.floor((labelW-x0)/colW)),endCol=Math.min(Math.ceil(waveW/colW),Math.ceil((W-x0)/colW));
+      for(let col=startCol;col<endCol;col++){
+        const frac=waveW>0?(col*colW)/waveW:0;
+        const peak=peaks[Math.min(peaks.length-1,Math.floor(frac*peaks.length))]||0;
+        const h=Math.max(2,peak*(laneH-12));
+        ctx.fillRect(x0+col*colW,y+(laneH-h)/2,Math.max(1,colW-0.6),h);
+      }
+    };
+    if(t.hasAudio&&t.blob){
+      const pk=await trackPeaks(t);
+      if(token!==arrDrawToken)return;
+      if(pk)drawWave(pk.peaks,pk.duration,partColor(t.part));
+    }else if(!pend){
+      ctx.fillStyle="rgba(195,216,212,.55)";ctx.font="12px 'Noto Sans TC',sans-serif";
+      if(scrollX<40)ctx.fillText("空白音軌",labelW+12,y+14);
+    }
+    if(pend&&pend.peaks){
+      drawWave(pend.peaks,pend.duration,"#ffd166");
+      ctx.fillStyle="#ffd166";ctx.font="bold 12px 'Noto Sans TC',sans-serif";
+      const tx=X(t.offsetMs/1000+pend.duration)+8;
+      if(tx>W-80)ctx.fillText("✓ 待提交",Math.max(labelW+6,W-76),y+14);else ctx.fillText("✓ 待提交",tx,y+14);
+    }
+    ctx.restore();
+    // 左側標籤固定
     ctx.fillStyle="#16242a";ctx.fillRect(0,y,labelW,laneH-2);
     ctx.fillStyle=partColor(t.part);ctx.fillRect(0,y,6,laneH-2);
     ctx.fillStyle="#f2f7f6";ctx.font="bold 13px 'Noto Sans TC',sans-serif";
@@ -1557,48 +1601,21 @@ async function drawArrangement(playheadSec){
     ctx.fillStyle=partColor(t.part);ctx.font="bold 11px Archivo,sans-serif";
     ctx.fillText(t.part+(t.type==="reference"?" REF":"")+(pend?" 待提交":""),12,y+23);
     ctx.strokeStyle="rgba(58,85,92,.7)";ctx.beginPath();ctx.moveTo(0,y+laneH-2);ctx.lineTo(W,y+laneH-2);ctx.stroke();
-    if(t.hasAudio&&t.blob){
-      const pk=await trackPeaks(t);
-      if(token!==arrDrawToken)return;
-      if(pk){
-        ctx.fillStyle=partColor(t.part);
-        const x0=labelW+(t.offsetMs/1000)*pxPerSec,waveW=pk.duration*pxPerSec;
-        const cols=Math.max(1,Math.floor(waveW/2));
-        for(let x=0;x<cols;x++){
-          const peak=pk.peaks[Math.min(pk.peaks.length-1,Math.floor(x/cols*pk.peaks.length))];
-          const h=Math.max(2,peak*(laneH-12));
-          ctx.fillRect(x0+x*2,y+(laneH-h)/2,1.4,h);
-        }
-      }
-    }else if(!pend){
-      ctx.fillStyle="rgba(195,216,212,.55)";ctx.font="12px 'Noto Sans TC',sans-serif";
-      ctx.fillText("空白音軌",labelW+12,y+14);
-    }
-    if(pend&&pend.peaks){
-      ctx.fillStyle="#ffd166";
-      const x0=labelW+(t.offsetMs/1000)*pxPerSec,waveW=pend.duration*pxPerSec;
-      const cols=Math.max(1,Math.floor(waveW/2));
-      for(let x=0;x<cols;x++){
-        const peak=pend.peaks[Math.min(pend.peaks.length-1,Math.floor(x/cols*pend.peaks.length))];
-        const h=Math.max(2,peak*(laneH-12));
-        ctx.fillRect(x0+x*2,y+(laneH-h)/2,1.4,h);
-      }
-      ctx.font="bold 12px 'Noto Sans TC',sans-serif";
-      ctx.fillText("✓ 待提交",labelW+Math.max(0,pend.duration*pxPerSec)+8,y+14);
-    }
     ctx.globalAlpha=1;
   }
-  const px=labelW+Math.max(0,playheadSec||0)*pxPerSec;
-  ctx.strokeStyle="#ff5a4e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();ctx.lineWidth=1;
-  ctx.fillStyle="#ff5a4e";ctx.beginPath();ctx.moveTo(px-6,0);ctx.lineTo(px+6,0);ctx.lineTo(px,10);ctx.fill();
+  const px=X(Math.max(0,playheadSec||0));
+  if(px>=labelW&&px<=W){
+    ctx.strokeStyle="#ff5a4e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();ctx.lineWidth=1;
+    ctx.fillStyle="#ff5a4e";ctx.beginPath();ctx.moveTo(px-6,0);ctx.lineTo(px+6,0);ctx.lineTo(px,10);ctx.fill();
+  }
   if(projectDuration()>dur+0.1&&token===arrDrawToken)requestAnimationFrame(()=>drawArrangement(playheadSec));
-  const ss=$("seekStatus");if(ss)ss.textContent="播放位置 "+fmtTime(playheadSec||0)+"（點波形區定位，拖曳可移動）";
+  const ss=$("seekStatus");if(ss)ss.textContent="播放位置 "+fmtTimeMs(playheadSec||0);
 }
 function arrangementSeekFromEvent(e){
-  const c=$("arrangement");if(!c)return;
+  const c=$("arrangement"),wrap=$("arrWrap");if(!c||!wrap)return;
   const rect=c.getBoundingClientRect();
-  seekSec=Math.max(0,Math.min(timelineDuration(0),(e.clientX-rect.left-104)/arrPxPerSec));
-  $("clock").textContent=fmtTime(seekSec);drawArrangement(seekSec);drawRuler(seekSec);
+  seekSec=Math.max(0,Math.min(timelineDuration(0),(wrap.scrollLeft+e.clientX-rect.left-104)/arrPxPerSec));
+  $("clock").textContent=fmtTimeMs(seekSec);drawArrangement(seekSec);drawRuler(seekSec);
 }
 /* ================= zip (store) export/import ================= */
 const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
@@ -2757,6 +2774,20 @@ function bindEvents(){
   });
   $("normalizeOn").addEventListener("change",e=>{normalizeOn=e.target.checked;applyLiveMix();persistIdentityMode();});
   let arrDragging=false;
+  const arrZoomEl=$("arrZoom");
+  if(arrZoomEl)arrZoomEl.addEventListener("input",e=>{
+    const v=parseFloat(e.target.value)||0;
+    const wrap=$("arrWrap"),oldPx=arrPxPerSec;
+    const centerSec=oldPx>0?(wrap.scrollLeft+Math.max(0,wrap.clientWidth-104)/2)/oldPx:seekSec;
+    arrZoom=Math.pow(10,v/25); // 1x ~ 10000x，最細看毫秒
+    const lbl=$("arrZoomVal");
+    if(lbl)lbl.textContent=arrZoom<=1.01?"整段":(arrZoom<10?arrZoom.toFixed(1):Math.round(arrZoom))+"x";
+    drawArrangement(seekSec).then(()=>{
+      wrap.scrollLeft=Math.max(0,104+centerSec*arrPxPerSec-wrap.clientWidth/2);
+      drawArrangement(seekSec);
+    });
+  });
+  $("arrWrap").addEventListener("scroll",()=>{if(!playback)drawArrangement(seekSec);},{passive:true});
   $("arrangement").addEventListener("pointerdown",e=>{arrDragging=true;arrangementSeekFromEvent(e);});
   $("arrangement").addEventListener("pointermove",e=>{if(arrDragging)arrangementSeekFromEvent(e);});
   window.addEventListener("pointerup",()=>{
