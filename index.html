@@ -2577,6 +2577,55 @@ function localMatchesFor(entry){
   return cloudLocalProjects.filter(p=>isSameLocalProject(p,entry))
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
 }
+
+async function deleteLocalProjectById(id){
+  const meta=await idb("projects","readonly",st=>st.get(id)).catch(()=>null);
+  if(meta)for(const t of (meta.tracks||[]))await idb("blobs","readwrite",st=>st.delete(blobKey(id,t.id,meta.team))).catch(()=>{});
+  cloudQueue=cloudQueue.filter(it=>it.projectId!==id);persistCloudQueue();updateCloudBanner();
+  await idb("projects","readwrite",st=>st.delete(id));
+}
+async function deleteCloudFolderById(folderId){
+  try{
+    await driveFetch("https://www.googleapis.com/drive/v3/files/"+folderId,{method:"DELETE"});
+  }catch(e){
+    // 非擁有者可能不能永久刪除，退回移到垃圾桶（同樣從專案列表消失）
+    await driveFetch("https://www.googleapis.com/drive/v3/files/"+folderId+"?fields=id",{
+      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})});
+  }
+}
+async function findCloudProjectFolderId(team,name){
+  const rootId=bandFolderId();if(!rootId)return "";
+  const teams=await driveList("name='"+teamLabel(team)+"' and mimeType='application/vnd.google-apps.folder' and '"+rootId+"' in parents and trashed=false");
+  if(!teams.length)return "";
+  const projs=await driveList("name='"+safeName(name).replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and '"+teams[0].id+"' in parents and trashed=false");
+  return projs.length?projs[0].id:"";
+}
+async function deleteProjectEverywhere(team,name,folderId){
+  if(!confirm("確定刪除專案「"+name+"」？\n\n本機錄音與樂團雲端資料夾（所有團員的音軌）會一起刪除。"))return false;
+  if(!confirm("再次確認：真的要刪除「"+name+"」嗎？\n\n雲端資料夾刪除後，其他團員也看不到這個專案了。"))return false;
+  if(!gToken){toast("先登入 Google，才能連雲端資料夾一起刪");googleLogin();return false;}
+  const fid=folderId||await findCloudProjectFolderId(team,name);
+  if(fid)await deleteCloudFolderById(fid);
+  // 本機同名同團專案一併刪，避免待上傳佇列把雲端資料夾復活
+  const all=await idb("projects","readonly",st=>st.getAll()).catch(()=>[]);
+  let deletedCurrent=false;
+  for(const m of (all||[])){
+    if((m.team||"main")===team&&(m.name||"").trim()===name.trim()){
+      if(project&&project.id===m.id)deletedCurrent=true;
+      await deleteLocalProjectById(m.id);
+    }
+  }
+  if(project&&project.team===team&&project.name.trim()===name.trim())deletedCurrent=true;
+  if(deletedCurrent){
+    stopAll();project=defaultProject(team);teamProjects[team]=project;bufferCache.clear();armedId=null;
+    if(currentTeam!==team){/* 保持目前團別畫面 */project=teamProjects[currentTeam]||project;}
+    syncProjectToHeader();renderTracks();await saveProject(false);
+  }
+  await refreshProjectList();
+  if(typeof scanCloudProjects==="function")scanCloudProjects();
+  toast("專案「"+name+"」已刪除（本機＋雲端）");
+  return true;
+}
 function renderCloudProjects(){
   const box=$("cloudProjectList");if(!box)return;
   if(!cloudScanned){
@@ -2608,12 +2657,21 @@ function renderCloudProjects(){
         +'</div>'
         +'<button class="btn '+(e.error?"":"primary")+'" data-cloud-open="'+esc(e.folderId)+'" '+(cloudBusy||e.error?"disabled":"")+'>'
         +(e.error?"無法開啟":"下載開啟")+'</button>'
+        +' <button class="btn coral" data-cloud-delete="'+esc(e.folderId)+'" '+(cloudBusy?"disabled":"")+'>刪除專案</button>'
         +'</article>';
     }
   }
   box.innerHTML=html;
   box.querySelectorAll("[data-cloud-open]").forEach(b=>
     b.addEventListener("click",()=>openCloudProject(b.dataset.cloudOpen)));
+  box.querySelectorAll("[data-cloud-delete]").forEach(b=>
+    b.addEventListener("click",async()=>{
+      const e=cloudProjects.find(x=>x.folderId===b.dataset.cloudDelete);if(!e)return;
+      b.disabled=true;
+      try{await deleteProjectEverywhere(e.team,e.name,e.folderId);}
+      catch(err){toast("刪除失敗："+err.message);$("cloudStatus").textContent="刪除失敗："+err.message;}
+      renderCloudProjects();
+    }));
 }
 async function fetchCloudProjectEntry(team,folder){
   const children=await driveList("'"+folder.id+"' in parents and trashed=false");
@@ -3181,25 +3239,24 @@ function bindEvents(){
   ["projName","bpm","beatsPerBar","countIn"].forEach(id=>$(id).addEventListener("change",()=>{syncHeaderToProject();drawRuler(seekSec);renderTracks();scheduleSave();}));
   $("btnSave").addEventListener("click",()=>saveProject(true));
   $("btnNew").addEventListener("click",async()=>{
-    stopAll();project=defaultProject(currentTeam);teamProjects[currentTeam]=project;bufferCache.clear();armedId=null;
-    syncProjectToHeader();renderTracks();await saveProject(false);
-    toast("已建立"+teamLabel(currentTeam)+"新專案（6 軌就緒）");
+    const name=prompt("新專案名稱（歌名）","");if(name===null)return;
+    stopAll();project=defaultProject(currentTeam);
+    if(name.trim())project.name=name.trim();
+    teamProjects[currentTeam]=project;bufferCache.clear();armedId=null;
+    syncProjectToHeader();renderTracks();await saveProject(false);await refreshProjectList();
+    queueProjectSync(project); // 同步到雲端建立專案資料夾
+    toast("已建立"+teamLabel(currentTeam)+"專案「"+project.name+"」（6 軌就緒）");
   });
   $("btnOpen").addEventListener("click",async()=>{
     const id=$("projList").value;if(!id)return;
     if(await loadProjectById(id))toast("已開啟「"+project.name+"」");
   });
   $("btnDelProj").addEventListener("click",async e=>{
-    const btn=e.currentTarget;
-    if(btn.dataset.confirm!=="1"){btn.dataset.confirm="1";btn.textContent="確定刪除此專案？";
-      setTimeout(()=>{btn.dataset.confirm="";btn.textContent="刪除此專案";},3000);return;}
-    btn.dataset.confirm="";btn.textContent="刪除此專案";
-    for(const t of project.tracks)await idb("blobs","readwrite",st=>st.delete(blobKey(project.id,t.id,project.team)));
-    cloudQueue=cloudQueue.filter(it=>it.projectId!==project.id);persistCloudQueue();updateCloudBanner();
-    await idb("projects","readwrite",st=>st.delete(project.id));
-    project=defaultProject(currentTeam);teamProjects[currentTeam]=project;bufferCache.clear();armedId=null;
-    syncProjectToHeader();renderTracks();await saveProject(false);
-    toast("專案已刪除，已開啟"+teamLabel(currentTeam)+"新的空白專案");
+    syncHeaderToProject();
+    const btn=e.currentTarget;btn.disabled=true;
+    try{await deleteProjectEverywhere(project.team,project.name,"");}
+    catch(err){toast("刪除失敗："+err.message);$("cloudStatus").textContent="刪除失敗："+err.message;}
+    btn.disabled=false;
   });
   $("btnAddTrack").addEventListener("click",()=>{const m=$("addMenu");m.hidden=!m.hidden;});
   const btnAddVocal=document.createElement("button");btnAddVocal.className="btn";btnAddVocal.textContent="＋ 人聲音軌";
