@@ -251,8 +251,16 @@ body{font-size:16px}
 .arrWrap{overflow-x:auto;overflow-y:hidden;background:#0a1416;border:1px solid var(--line);border-radius:var(--radius);margin:12px 0}
 .arrInner{min-width:100%}
 #arrangement{display:block;height:auto;cursor:pointer;touch-action:pan-x pan-y}
-.pendingBox{border:2px solid var(--yel);background:rgba(255,209,102,.13);border-radius:12px;padding:12px;margin:10px 0;line-height:1.65}
-.pendingBox .row{margin-top:8px}
+.track.hasPending{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel)}
+.pendBadge{font-size:12.5px;font-weight:900;border:1px solid var(--yel);color:#3a2a00;background:var(--yel);border-radius:99px;padding:2px 10px}
+.pendingInline{border:2px solid var(--yel);background:rgba(255,209,102,.14);border-radius:12px;padding:12px;margin:10px 0 4px;line-height:1.6}
+.pendingInline .pendTitle{font-size:17.5px;font-weight:900}
+.pendingInline .pendSub{color:var(--mut);font-size:14px;margin-top:2px}
+.pendingInline .pendWarn{color:var(--yel);font-weight:800;font-size:14px;margin-top:4px}
+.pendingInline .wavewrap{cursor:default;margin:9px 0}
+.pendingInline .row{gap:8px}
+.pendingInline .btn{min-height:52px;font-size:16px;flex:1 1 130px}
+.pendingInline .pendSubmitBtn{flex:2 1 200px;font-size:18px;font-weight:900}
 .track details.more{margin-top:8px}.track details.more>summary{cursor:pointer;font-weight:800;color:var(--teal);padding:9px 2px;min-height:42px}
 .track.locked .recBtn{opacity:.45}
 .refBadge{font-size:12px;font-weight:900;border:1px solid var(--vio);color:var(--vio);border-radius:99px;padding:2px 9px}
@@ -279,7 +287,7 @@ body{font-size:16px}
       <li>戴耳機，登入 Google，身分依信箱自動辨識。</li>
       <li>練習模式聽別人；錄音模式在自己那軌按紅色錄音。</li>
       <li>預備拍結束開唱，唱完按停止。</li>
-      <li>試聽後按「提交新版」，自動上傳雲端，舊版保留。</li>
+      <li>錄完就在自己那軌試聽，按「提交新版」自動上傳雲端，舊版保留。</li>
       <li>對不齊就拖波形或調 offset。</li>
       <li>雲端專案登入後自動掃描，點「下載開啟」接力。</li>
     </ol>
@@ -410,7 +418,6 @@ body{font-size:16px}
     <div class="arrWrap" id="arrWrap"><div class="arrInner" id="arrInner"><canvas id="arrangement" aria-label="全音軌波形時間軸"></canvas></div></div>
     <canvas id="ruler" hidden></canvas>
   </section>
-  <div id="pendingArea"></div>
 
   <!-- tracks -->
   <section id="tracksPanel">
@@ -1134,10 +1141,9 @@ function finishRecorder(){
     }
     const blob=encodeWavPcm([samples],48000,24);
     let peak=0;for(let i=0;i<samples.length;i+=Math.max(1,Math.floor(samples.length/20000)))peak=Math.max(peak,Math.abs(samples[i]));
-    pendingTake={trackId:track.id,blob,mime:"audio/wav",duration:samples.length/48000,peak,source:"錄音"};
-    renderTracks();renderPending();
-    const pb=$("pendingArea");if(pb&&pb.firstChild)pb.scrollIntoView({behavior:"smooth",block:"center"});
-    toast(peak<0.01?"錄音完成但幾乎沒聲音（峰值很低），檢查麥克風後可重新錄製，或試聽確認再提交。":"錄音完成，已暫存。按上方「提交新版」才會存進音軌並上傳雲端。"+note);
+    pendingTake={trackId:track.id,blob,mime:"audio/wav",duration:samples.length/48000,peak,source:"錄音",peaks:peaksFromSamples(samples)};
+    renderTracks();scrollToPendingTrack(track.id);
+    toast(peak<0.01?"✓ 錄好了，但幾乎沒聲音。就在這軌試聽，檢查麥克風後建議重新錄製。":"✓ 錄好了！就在這軌試聽，按「提交新版」存到雲端。"+note);
   })();
   return rec.done;
 }
@@ -1165,8 +1171,9 @@ function renderTracks(){
   const list=$("trackList");list.innerHTML="";
   $("trackCount").textContent="（"+project.tracks.length+" 軌，"+project.tracks.filter(t=>t.hasAudio).length+" 軌有錄音）";
   project.tracks.forEach((t,idx)=>{
+    const pend=(pendingTake&&pendingTake.trackId===t.id)?pendingTake:null;
     const el=document.createElement("div");
-    el.className="track"+((playback&&playback.recTrackId===t.id)?" armed":"")+(t.solo?" soloed":"")+(!canRecordIdentity(identity,project.team,t)?" locked":"");
+    el.className="track"+((playback&&playback.recTrackId===t.id)?" armed":"")+(t.solo?" soloed":"")+(pend?" hasPending":"")+(!canRecordIdentity(identity,project.team,t)?" locked":"");
     el.style.setProperty("--tc",partColor(t.part));
     el.dataset.id=t.id;
     el.innerHTML=
@@ -1175,9 +1182,9 @@ function renderTracks(){
       '<span class="tdur">'+String(idx+1).padStart(2,"0")+'</span>'+
       '<input class="tname" value="'+esc(t.name)+'" aria-label="音軌名稱" maxlength="24">'+
       '<input class="tpart" value="'+esc(t.part)+'" list="partList" aria-label="聲部" maxlength="6">'+
-      '<span class="tdur">'+((pendingTake&&pendingTake.trackId===t.id)?"暫存待提交":t.hasAudio?(fmtTime(t.duration)+(t.blob?" · "+fmtSize(t.blob.size):"")+(t.fileName?" · "+esc(t.fileName)+"."+extForMime(t.mime):"")):"未錄音")+'</span>'+
+      '<span class="tdur">'+(pend?("✓ 已錄 "+fmtTime(pend.duration)+" 待提交"):t.hasAudio?(fmtTime(t.duration)+(t.blob?" · "+fmtSize(t.blob.size):"")+(t.fileName?" · "+esc(t.fileName)+"."+extForMime(t.mime):"")):"未錄音")+'</span>'+
       (t.type==="reference"?'<span class="refBadge">參考音軌</span>':"")+
-      (isOwnTrack(t)?'<span class="ownBadge">我的音軌</span>':"")+
+      (isOwnTrack(t)?'<span class="ownBadge">我的音軌</span>':"")+(pend?'<span class="pendBadge">待提交</span>':"")+
       (t.hasAudio?cloudChipHtml(t):'<span class="cpLocal">尚未錄音</span>')+
       '<span class="spacer"></span>'+
       ((canRecordIdentity(identity,project.team,t)||(playback&&playback.recording&&playback.recTrackId===t.id))?'<button class="chip recBtn '+((playback&&playback.recTrackId===t.id)?"on-r":"")+'" data-act="rec" title="錄這一軌">'+ICONS.rec+((playback&&playback.recTrackId===t.id)?"停止錄音":"錄音")+'</button>':"")+
@@ -1185,6 +1192,7 @@ function renderTracks(){
       '<button class="chip '+(t.solo?"on-s":"")+'" data-act="solo" title="獨奏（個人監聽）">'+ICONS.solo+'S 獨奏</button>'+
       '<input type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac" hidden data-role="file">'+
     '</div>'+
+    (pend?pendingInlineHtml(t,pend):"")+
     '<details class="more"><summary>更多操作</summary>'+
     '<div class="wavewrap" data-role="wave" title="左右拖曳微調對齊"><canvas width="900" height="112"></canvas>'+
       (t.hasAudio?"":'<div class="waveempty">尚無錄音 — 按「錄音」或上傳音檔</div>')+
@@ -1208,9 +1216,10 @@ function renderTracks(){
     '</details>';
     list.appendChild(el);
     bindTrack(el,t);
-    if(t.hasAudio&&t.blob)drawWave(el.querySelector("canvas"),t);
+    if(pend)drawPendingWave(el.querySelector('[data-role="pendWave"]'),t,pend);
+    else if(t.hasAudio&&t.blob)drawWave(el.querySelector('[data-role="wave"] canvas'),t);
   });
-  renderMixer();drawRuler(seekSec);drawArrangement(seekSec);renderPending();
+  renderMixer();drawRuler(seekSec);drawArrangement(seekSec);
 }
 function panLabel(p){return p===0?"中央":(p<0?"L"+Math.round(-p*100):"R"+Math.round(p*100));}
 function bindTrack(el,t){
@@ -1236,6 +1245,24 @@ function bindTrack(el,t){
         stopAll();t.blob=null;t.hasAudio=false;t.duration=0;t.peak=0;bufferCache.delete(t.id);peakCache.delete(t.id);
         await idb("blobs","readwrite",st=>st.delete(blobKey(project.id,t.id,project.team)));
         renderTracks();scheduleSave();toast("已清除本機錄音，雲端歷史版本未刪");}
+      else if(act==="pendSolo"){if(pendingTake&&pendingTake.trackId===t.id)startPlayback({pendingTake,pendingSolo:true,startSec:0});}
+      else if(act==="pendMix"){if(pendingTake&&pendingTake.trackId===t.id)startPlayback({pendingTake,startSec:0});}
+      else if(act==="pendDiscard"){
+        if(btn.dataset.confirm!=="1"){btn.dataset.confirm="1";btn.textContent="確定捨棄這次？再按一次";setTimeout(()=>renderTracks(),3000);return;}
+        stopAll();pendingTake=null;renderTracks();toast("已捨棄這次錄音，目前版本不變");}
+      else if(act==="pendRedo"){
+        stopAll();pendingTake=null;renderTracks();
+        if(t.type==="reference")q('[data-role="file"]').click();else startRecording(t);}
+      else if(act==="pendSubmit"){
+        if(!pendingTake||pendingTake.trackId!==t.id)return;
+        if(t.type!=="reference"&&!canRecordIdentity(identity,project.team,t)){toast("身分不符，不能提交這一軌。");return;}
+        if(t.type==="reference"&&!isAdmin()){toast("參考音軌只能由管理者提交。");return;}
+        stopAll();
+        t.blob=pendingTake.blob;t.mime=pendingTake.mime;t.hasAudio=true;t.duration=pendingTake.duration;t.peak=pendingTake.peak||0;
+        assignNewTrackVersion(t);bufferCache.delete(t.id);peakCache.delete(t.id);pendingTake=null;
+        await saveBlob(t);await saveProject(false);renderTracks();
+        queueTrackUpload(project,t);
+        toast("✓ 已提交「"+t.name+"」新版 "+t.fileName+"."+extForMime(t.mime)+"，自動上傳樂團雲端，舊版保留");}
       else if(act==="cloudRetry"){queueTrackUpload(project,t,true);}
       else if(act==="del"){
         if(btn.dataset.confirm!=="1"){btn.dataset.confirm="1";btn.textContent="確定刪除？";setTimeout(()=>{btn.dataset.confirm="";btn.innerHTML=ICONS.del+"刪除";},3000);return;}
@@ -1258,9 +1285,9 @@ function bindTrack(el,t){
       const buf=await audioCtx.decodeAudioData(await f.arrayBuffer());
       let peak=0;const d=buf.getChannelData(0);const st=Math.max(1,Math.floor(d.length/20000));
       for(let i=0;i<d.length;i+=st)peak=Math.max(peak,Math.abs(d[i]));
-      pendingTake={trackId:t.id,blob:f,mime:f.type||"audio/wav",duration:buf.duration,peak,source:"匯入 "+f.name};
-      renderTracks();renderPending();
-      toast("音檔已暫存到「"+t.name+"」，試聽後提交才取代目前版本，舊版保留。");
+      pendingTake={trackId:t.id,blob:f,mime:f.type||"audio/wav",duration:buf.duration,peak,source:"匯入 "+f.name,peaks:peaksFromSamples(d)};
+      renderTracks();scrollToPendingTrack(t.id);
+      toast("✓ 音檔已放到「"+t.name+"」這軌，就在這軌試聽，按「提交新版」才取代舊版。");
     }catch(err){toast("這個音檔讀不出來，換 WAV／MP3／M4A 試試");}
     e.target.value="";
   });
@@ -1373,30 +1400,58 @@ function syncMixerStrip(t){
   strip.querySelector(".sval").textContent=Math.round(t.volume*100);
 }
 
-/* ================= 暫存試聽 / 提交 ================= */
-function renderPending(){
-  const box=$("pendingArea");if(!box)return;
-  if(!pendingTake||!project){box.innerHTML="";return;}
-  const t=trackById(pendingTake.trackId);
-  if(!t){pendingTake=null;box.innerHTML="";return;}
-  box.innerHTML='<div class="pendingBox"><b>暫存待確認：「'+esc(t.name)+'」'+esc(pendingTake.source)+'</b>（'+fmtTime(pendingTake.duration)+'，'+fmtSize(pendingTake.blob.size)+'）<br>'+
-   '尚未覆蓋目前版本，也尚未上傳。試聽滿意再提交；提交後自動命名新版並上傳樂團雲端，雲端舊版檔案保留。'+
-   '<div class="row"><button class="btn" id="pendSolo">試聽個人軌</button><button class="btn" id="pendMix">試聽完整混音</button>'+
-   '<button class="btn coral" id="pendSubmit">提交新版</button><button class="btn" id="pendRedo">重新錄製</button><button class="btn" id="pendDiscard">放棄暫存</button></div></div>';
-  $("pendSolo").onclick=()=>startPlayback({pendingTake,pendingSolo:true,startSec:0});
-  $("pendMix").onclick=()=>startPlayback({pendingTake,startSec:0});
-  $("pendDiscard").onclick=()=>{stopAll();pendingTake=null;renderPending();toast("已放棄暫存，目前版本不變");};
-  $("pendRedo").onclick=()=>{stopAll();pendingTake=null;renderPending();startRecording(t);};
-  $("pendSubmit").onclick=async()=>{
-    if(t.type!=="reference"&&!canRecordIdentity(identity,project.team,t)){toast("身分不符，不能提交這一軌。");return;}
-    if(t.type==="reference"&&!isAdmin()){toast("參考音軌只能由管理者提交。");return;}
-    stopAll();
-    t.blob=pendingTake.blob;t.mime=pendingTake.mime;t.hasAudio=true;t.duration=pendingTake.duration;t.peak=pendingTake.peak||0;
-    assignNewTrackVersion(t);bufferCache.delete(t.id);peakCache.delete(t.id);pendingTake=null;
-    await saveBlob(t);await saveProject(false);renderTracks();
-    queueTrackUpload(project,t);
-    toast("已提交「"+t.name+"」新版 "+t.fileName+"."+extForMime(t.mime)+"，自動上傳樂團雲端，舊版保留");
-  };
+/* ================= 音軌內嵌暫存確認 ================= */
+function peaksFromSamples(data,N){
+  N=N||600;const peaks=new Float32Array(N);
+  if(!data||!data.length)return peaks;
+  const step=Math.max(1,Math.floor(data.length/N));
+  for(let i=0;i<N;i++){let pk=0;const st=i*step;
+    for(let j=0;j<step;j+=Math.max(1,step>>4))pk=Math.max(pk,Math.abs(data[st+j]||0));
+    peaks[i]=pk;}
+  return peaks;
+}
+function pendingInlineHtml(t,pend){
+  const imported=String(pend.source||"").startsWith("匯入");
+  return '<div class="pendingInline" role="group" aria-label="剛錄好的暫存，待提交">'+
+   '<div class="pendTitle">✓ '+(imported?"音檔放好了":"錄好了")+'！'+fmtTime(pend.duration)+' · '+fmtSize(pend.blob.size)+'</div>'+
+   '<div class="pendSub">還沒存檔。試聽 OK 就按「提交新版」存到雲端，舊版保留；不滿意就重新錄製或捨棄。</div>'+
+   ((pend.peak||0)<0.01?'<div class="pendWarn">⚠ 幾乎沒聲音，檢查麥克風，建議重新錄製。</div>':"")+
+   '<div class="wavewrap"><canvas width="900" height="112" data-role="pendWave" aria-label="剛錄好的波形"></canvas></div>'+
+   '<div class="row">'+
+   '<button class="btn coral pendSubmitBtn" data-act="pendSubmit">✓ 提交新版（存到雲端）</button>'+
+   '<button class="btn" data-act="pendSolo">▶ 試聽自己</button>'+
+   '<button class="btn" data-act="pendMix">▶ 試聽完整混音</button>'+
+   '<button class="btn" data-act="pendRedo">'+(t.type==="reference"?"重新匯入":"↺ 重新錄製")+'</button>'+
+   '<button class="btn" data-act="pendDiscard">捨棄這次</button>'+
+   '</div></div>';
+}
+function drawPeaksOnCanvas(canvas,peaks,color){
+  if(!canvas||!peaks)return;
+  const ctx=canvas.getContext("2d"),W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=color;
+  const cols=Math.min(W,peaks.length),bw=W/cols;
+  for(let x=0;x<cols;x++){
+    const peak=peaks[Math.floor(x/cols*peaks.length)]||0;
+    const h=Math.max(2,peak*(H-8));
+    ctx.fillRect(x*bw,(H-h)/2,Math.max(1,bw-0.4),h);
+  }
+}
+async function drawPendingWave(canvas,t,pend){
+  if(!canvas||!pend)return;
+  if(pend.peaks){drawPeaksOnCanvas(canvas,pend.peaks,"#ffd166");return;}
+  try{
+    ensureCtx();
+    const buf=await audioCtx.decodeAudioData(await pend.blob.arrayBuffer());
+    pend.peaks=peaksFromSamples(buf.getChannelData(0));
+    if(pendingTake===pend&&canvas.isConnected)drawPeaksOnCanvas(canvas,pend.peaks,"#ffd166");
+  }catch(e){}
+}
+function scrollToPendingTrack(trackId){
+  requestAnimationFrame(()=>{
+    const el=document.querySelector('.track[data-id="'+trackId+'"] .pendingInline');
+    if(el)el.scrollIntoView({behavior:"smooth",block:"center"});
+  });
 }
 /* ================= Arrangement 全音軌時序面板 ================= */
 const peakCache=new Map();
@@ -1436,14 +1491,15 @@ async function drawArrangement(playheadSec){
   for(let sec=0;sec<=dur;sec+=Math.max(1,Math.round(dur/10)))ctx.fillText(fmtTime(sec),labelW+sec*pxPerSec+3,rulerH-14);
   for(let i=0;i<project.tracks.length;i++){
     const t=project.tracks[i],y=rulerH+i*laneH;
-    const dim=!audible(t);
+    const pend=(pendingTake&&pendingTake.trackId===t.id)?pendingTake:null;
+    const dim=!audible(t)&&!pend;
     ctx.globalAlpha=dim?0.32:1;
     ctx.fillStyle="#16242a";ctx.fillRect(0,y,labelW,laneH-2);
     ctx.fillStyle=partColor(t.part);ctx.fillRect(0,y,6,laneH-2);
     ctx.fillStyle="#f2f7f6";ctx.font="bold 13px 'Noto Sans TC',sans-serif";
     ctx.fillText(t.name.slice(0,7),12,y+5);
     ctx.fillStyle=partColor(t.part);ctx.font="bold 11px Archivo,sans-serif";
-    ctx.fillText(t.part+(t.type==="reference"?" REF":""),12,y+23);
+    ctx.fillText(t.part+(t.type==="reference"?" REF":"")+(pend?" 待提交":""),12,y+23);
     ctx.strokeStyle="rgba(58,85,92,.7)";ctx.beginPath();ctx.moveTo(0,y+laneH-2);ctx.lineTo(W,y+laneH-2);ctx.stroke();
     if(t.hasAudio&&t.blob){
       const pk=await trackPeaks(t);
@@ -1458,9 +1514,21 @@ async function drawArrangement(playheadSec){
           ctx.fillRect(x0+x*2,y+(laneH-h)/2,1.4,h);
         }
       }
-    }else{
+    }else if(!pend){
       ctx.fillStyle="rgba(195,216,212,.55)";ctx.font="12px 'Noto Sans TC',sans-serif";
       ctx.fillText("空白音軌",labelW+12,y+14);
+    }
+    if(pend&&pend.peaks){
+      ctx.fillStyle="#ffd166";
+      const x0=labelW+(t.offsetMs/1000)*pxPerSec,waveW=pend.duration*pxPerSec;
+      const cols=Math.max(1,Math.floor(waveW/2));
+      for(let x=0;x<cols;x++){
+        const peak=pend.peaks[Math.min(pend.peaks.length-1,Math.floor(x/cols*pend.peaks.length))];
+        const h=Math.max(2,peak*(laneH-12));
+        ctx.fillRect(x0+x*2,y+(laneH-h)/2,1.4,h);
+      }
+      ctx.font="bold 12px 'Noto Sans TC',sans-serif";
+      ctx.fillText("✓ 待提交",labelW+Math.max(0,pend.duration*pxPerSec)+8,y+14);
     }
     ctx.globalAlpha=1;
   }
@@ -2402,7 +2470,7 @@ function reorderLayout(){
   const wrap=document.querySelector(".wrap");if(!wrap)return;
   const hero=wrap.querySelector(".hero"),tabs=wrap.querySelector(".teamTabs");
   const order=[hero,$("helpPanel"),tabs,wrap.querySelector(".hint"),$("cloudBar"),$("identityPanel"),$("projectPanel"),
-    wrap.querySelector(".transport"),$("arrPanel"),$("pendingArea"),$("tracksPanel"),$("micPanel"),
+    wrap.querySelector(".transport"),$("arrPanel"),$("tracksPanel"),$("micPanel"),
     $("mixerPanel")];
   for(const el of order)if(el)wrap.appendChild(el);
   const foot=wrap.querySelector("p.hint[style*='text-align:center']");if(foot)wrap.appendChild(foot);
