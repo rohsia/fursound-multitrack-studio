@@ -1511,7 +1511,7 @@ function scrollToPendingTrack(trackId){
   });
 }
 /* ================= Arrangement 全音軌時序面板 ================= */
-const peakCache=new Map();
+const peakCache=new Map(),peakPending=new Set();
 async function trackPeaks(t){
   if(peakCache.has(t.id))return peakCache.get(t.id);
   const buf=await getBuffer(t);if(!buf)return null;
@@ -1535,7 +1535,8 @@ async function drawArrangement(playheadSec){
   arrPxPerSec=pxPerSec;
   const totalW=Math.ceil(labelW+dur*pxPerSec),H=rulerH+project.tracks.length*laneH;
   const inner=$("arrInner");if(inner){inner.style.width=totalW+"px";inner.style.height=H+"px";}
-  const scrollX=Math.min(wrap.scrollLeft,Math.max(0,totalW-viewW));
+  if(arrZoom<=1.01&&wrap.scrollLeft!==0)wrap.scrollLeft=0; // 整段顯示時 0:00 對齊左邊不偏移
+  const scrollX=arrZoom<=1.01?0:Math.min(wrap.scrollLeft,Math.max(0,totalW-viewW));
   const W=viewW;
   const dpr=Math.min(window.devicePixelRatio||1,2);
   if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}
@@ -1579,9 +1580,9 @@ async function drawArrangement(playheadSec){
       }
     };
     if(t.hasAudio&&t.blob){
-      const pk=await trackPeaks(t);
-      if(token!==arrDrawToken)return;
+      const pk=peakCache.get(t.id);
       if(pk)drawWave(pk.peaks,pk.duration,partColor(t.part));
+      else if(!peakPending.has(t.id)){peakPending.add(t.id);trackPeaks(t).then(()=>{peakPending.delete(t.id);if(token===arrDrawToken)drawArrangement(playheadSec);}).catch(()=>peakPending.delete(t.id));}
     }else if(!pend){
       ctx.fillStyle="rgba(195,216,212,.55)";ctx.font="12px 'Noto Sans TC',sans-serif";
       if(scrollX<40)ctx.fillText("空白音軌",labelW+12,y+14);
@@ -2783,7 +2784,7 @@ function bindEvents(){
     const lbl=$("arrZoomVal");
     if(lbl)lbl.textContent=arrZoom<=1.01?"整段":(arrZoom<10?arrZoom.toFixed(1):Math.round(arrZoom))+"x";
     drawArrangement(seekSec).then(()=>{
-      wrap.scrollLeft=Math.max(0,104+centerSec*arrPxPerSec-wrap.clientWidth/2);
+      wrap.scrollLeft=arrZoom<=1.01?0:Math.max(0,centerSec*arrPxPerSec-Math.max(0,wrap.clientWidth-104)/2);
       drawArrangement(seekSec);
     });
   });
