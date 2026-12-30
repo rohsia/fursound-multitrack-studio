@@ -1567,16 +1567,25 @@ async function drawArrangement(playheadSec){
     ctx.globalAlpha=dim?0.32:1;
     ctx.save();ctx.beginPath();ctx.rect(labelW,y,W-labelW,laneH);ctx.clip();
     const drawWave=(peaks,duration,color)=>{
-      const off=t.offsetMs/1000,x0=X(off),waveW=duration*pxPerSec;
+      const off=t.offsetMs/1000,x0=X(off),waveW=Math.max(6,duration*pxPerSec);
       if(x0+waveW<labelW||x0>W)return;
-      ctx.fillStyle=color;
-      const colW=waveW>4000?1:2;
+      // 有錄音區段：聲部色底 + 亮框，一眼跟空白軌分開
+      ctx.globalAlpha=(dim?0.32:1)*0.28;ctx.fillStyle=color;
+      ctx.fillRect(Math.max(labelW,x0),y+2,Math.min(W,x0+waveW)-Math.max(labelW,x0),laneH-6);
+      ctx.globalAlpha=dim?0.32:1;ctx.strokeStyle=color;ctx.lineWidth=1.5;
+      ctx.strokeRect(Math.max(labelW,x0),y+2,Math.min(W,x0+waveW)-Math.max(labelW,x0),laneH-6);ctx.lineWidth=1;
+      // 依本軌峰值正規化顯示（不改音檔），小聲也看得清
+      let maxPk=0.001;for(let i=0;i<peaks.length;i+=Math.max(1,peaks.length>>10))maxPk=Math.max(maxPk,peaks[i]||0);
+      const colW=waveW>4000?2:3;
       const startCol=Math.max(0,Math.floor((labelW-x0)/colW)),endCol=Math.min(Math.ceil(waveW/colW),Math.ceil((W-x0)/colW));
       for(let col=startCol;col<endCol;col++){
         const frac=waveW>0?(col*colW)/waveW:0;
-        const peak=peaks[Math.min(peaks.length-1,Math.floor(frac*peaks.length))]||0;
-        const h=Math.max(2,peak*(laneH-12));
-        ctx.fillRect(x0+col*colW,y+(laneH-h)/2,Math.max(1,colW-0.6),h);
+        const peak=(peaks[Math.min(peaks.length-1,Math.floor(frac*peaks.length))]||0)/maxPk;
+        const h=Math.max(4,Math.sqrt(Math.min(1,peak))*(laneH-8));
+        ctx.fillStyle=color;
+        ctx.fillRect(x0+col*colW,y+(laneH-h)/2,colW-0.5,h);
+        ctx.fillStyle="rgba(255,255,255,.75)";
+        ctx.fillRect(x0+col*colW,y+(laneH-Math.max(2,h*0.35))/2,colW-0.5,Math.max(2,h*0.35));
       }
     };
     if(t.hasAudio&&t.blob){
@@ -1584,7 +1593,8 @@ async function drawArrangement(playheadSec){
       if(pk)drawWave(pk.peaks,pk.duration,partColor(t.part));
       else if(!peakPending.has(t.id)){peakPending.add(t.id);trackPeaks(t).then(()=>{peakPending.delete(t.id);if(token===arrDrawToken)drawArrangement(playheadSec);}).catch(()=>peakPending.delete(t.id));}
     }else if(!pend){
-      ctx.fillStyle="rgba(195,216,212,.55)";ctx.font="12px 'Noto Sans TC',sans-serif";
+      ctx.strokeStyle="rgba(157,184,180,.25)";ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(labelW,y+laneH/2);ctx.lineTo(W,y+laneH/2);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle="rgba(195,216,212,.45)";ctx.font="12px 'Noto Sans TC',sans-serif";
       if(scrollX<40)ctx.fillText("空白音軌",labelW+12,y+14);
     }
     if(pend&&pend.peaks){
