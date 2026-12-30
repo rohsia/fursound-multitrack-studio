@@ -440,7 +440,7 @@ canvas,img,video{max-width:100%}
   <section class="panel" id="arrPanel">
     <h2>時序面板<span class="en">ARRANGEMENT</span></h2>
     <p class="sub">點波形定位播放位置。</p>
-    <div class="row"><span class="status">整首一次看完</span>
+    <div class="row"><span class="status">整段 10 分鐘一次看完</span>
     <span class="status" id="seekStatus">0:00.0</span></div>
     <div class="arrWrap" id="arrWrap"><div class="arrInner" id="arrInner"><canvas id="arrangement" aria-label="全音軌波形時間軸"></canvas></div></div>
     <canvas id="ruler" hidden></canvas>
@@ -643,17 +643,13 @@ function projectDuration(){
   return d;
 }
 function timelineDuration(pxPerSec){
-  // 依最長音軌（含已解碼 buffer / 波形快取 / 暫存）顯示；空專案至少 16 小節並填滿面板寬度，不再只有約 4 秒
+  // 依最長音軌（含已解碼 buffer / 波形快取 / 暫存）顯示；預設顯示 10 分鐘整段，音軌更長則依最長音軌
   let d=projectDuration();
   try{for(const t of project.tracks){
     const buf=bufferCache.get(t.id);if(buf)d=Math.max(d,buf.duration+(t.offsetMs||0)/1000);
     const pk=(typeof peakCache!=="undefined")?peakCache.get(t.id):null;if(pk)d=Math.max(d,pk.duration+(t.offsetMs||0)/1000);
   }}catch(e){}
-  const secPerBeat=60/((project&&project.bpm)||96),bpb=(project&&project.beatsPerBar)||4;
-  const minBars=secPerBeat*bpb*16;
-  let fill=0;const wrap=$("arrWrap");
-  if(wrap&&pxPerSec)fill=Math.max(0,(wrap.clientWidth-104)/pxPerSec);
-  return Math.max(d+(d>0?2:0),minBars,fill,seekSec||0);
+  return Math.max(d+(d>0?2:0),600,seekSec||0); // 預設 10 分鐘整段顯示
 }
 function anySolo(){return project.tracks.some(t=>t.solo);}
 function audible(t){return anySolo()?t.solo:!t.muted;}
@@ -1531,7 +1527,7 @@ async function drawArrangement(playheadSec){
   const labelW=104,laneH=42,rulerH=34;
   const dur=timelineDuration(0);
   const wrapW=(($("arrWrap")||{}).clientWidth)||900;
-  const pxPerSec=Math.max(0.5,(wrapW-labelW-4)/dur); // 整首塞進面板寬度，一次看完不用捲
+  const pxPerSec=Math.max(0.1,(wrapW-labelW-4)/dur); // 整首塞進面板寬度，一次看完不用捲
   arrPxPerSec=pxPerSec;
   const W=Math.ceil(labelW+dur*pxPerSec),H=rulerH+project.tracks.length*laneH;
   const dpr=Math.min(window.devicePixelRatio||1,Math.max(1,14000/W));
