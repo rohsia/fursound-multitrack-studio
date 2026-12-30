@@ -522,7 +522,7 @@ function effectiveTrackGain(volume,peak,enabled){return Math.max(0,Math.min(2,pa
 function canRecordIdentity(idn,team,track){
   if(!track||track.type==="reference")return false;
   if(!idn||!idn.bound)return false; // 未登入／未綁定信箱不能錄音
-  if(idn.admin)return true;
+  // 管理者也只能錄目前所選身分那一軌，不能按別人的軌就錄
   return !!(idn.team===team&&idn.part===track.part&&idn.name===track.name);
 }
 function cloudConflictDecision(baseMs,cloudMs,sameContent){
@@ -660,7 +660,7 @@ async function loadMonitor(p){
   monitorLoadedFor=p.id;
   applyPracticeMute(false);
 }
-function isOwnTrack(t){return !!identity.bound&&!identity.admin&&identity.team===(project?project.team:currentTeam)&&identity.name===t.name&&identity.part===t.part;}
+function isOwnTrack(t){return !!identity.bound&&identity.team===(project?project.team:currentTeam)&&identity.name===t.name&&identity.part===t.part;}
 function applyPracticeMute(save=true){
   if(!project||uiMode!=="practice"||isAdmin())return;
   if(practiceMutedProjects.has(project.id))return;
@@ -1132,12 +1132,13 @@ function finishRecorder(){
 }
 async function startRecording(track){
   if(!track){toast("在自己那軌按紅色錄音");return;}
-  if(uiMode!=="record"){setMode("record");}
+  syncIdentityFromLogin(); // 錄音前再依目前登入信箱／管理者所選身分驗一次
   if(!canRecordIdentity(identity,project.team,track)){
     toast(track.type==="reference"?"參考音軌不能錄音，只能匯入音檔":
       !loggedInEmail?"請先登入 Google，身分會依信箱自動辨識。":
       !identity.bound?"這個信箱尚未綁定團員身分，不能錄音。請聯絡管理者開通。":
       "這不是你的音軌，你只能錄 "+teamLabel(identity.team)+" "+identity.part+" "+identity.name+" 那一軌。");return;}
+  if(uiMode!=="record"){setMode("record");}
   if(pendingTake&&pendingTake.trackId===track.id)pendingTake=null;
   if(!micStream){const ok=await openMic();if(!ok)return;}
   await ensureRecWorklet();
@@ -1166,7 +1167,7 @@ function renderTracks(){
       (isOwnTrack(t)?'<span class="ownBadge">我的音軌</span>':"")+
       (t.hasAudio?cloudChipHtml(t):'<span class="cpLocal">尚未錄音</span>')+
       '<span class="spacer"></span>'+
-      (t.type!=="reference"?'<button class="chip recBtn '+((playback&&playback.recTrackId===t.id)?"on-r":"")+'" data-act="rec" title="錄這一軌">'+ICONS.rec+((playback&&playback.recTrackId===t.id)?"停止錄音":"錄音")+'</button>':"")+
+      ((canRecordIdentity(identity,project.team,t)||(playback&&playback.recording&&playback.recTrackId===t.id))?'<button class="chip recBtn '+((playback&&playback.recTrackId===t.id)?"on-r":"")+'" data-act="rec" title="錄這一軌">'+ICONS.rec+((playback&&playback.recTrackId===t.id)?"停止錄音":"錄音")+'</button>':"")+
       '<button class="chip '+(t.muted?"on-m":"")+'" data-act="mute" title="靜音（個人監聽）">'+ICONS.mute+'M 靜音</button>'+
       '<button class="chip '+(t.solo?"on-s":"")+'" data-act="solo" title="獨奏（個人監聽）">'+ICONS.solo+'S 獨奏</button>'+
       '<input type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac" hidden data-role="file">'+
@@ -1206,7 +1207,7 @@ function bindTrack(el,t){
   el.querySelectorAll("[data-act]").forEach(btn=>{
     btn.addEventListener("click",async()=>{
       const act=btn.dataset.act;
-      if(act==="rec"){if(playback&&playback.recording)stopAll();else{if(uiMode!=="record")setMode("record");startRecording(t);}}
+      if(act==="rec"){if(playback&&playback.recording&&playback.recTrackId===t.id)stopAll();else if(playback&&playback.recording){toast("正在錄音，先按停止");}else startRecording(t);}
       else if(act==="mute"){t.muted=!t.muted;btn.classList.toggle("on-m",t.muted);applyLiveMix();persistMonitor();drawArrangement(seekSec);}
       else if(act==="solo"){t.solo=!t.solo;btn.classList.toggle("on-s",t.solo);el.classList.toggle("soloed",t.solo);applyLiveMix();persistMonitor();drawArrangement(seekSec);}
       else if(act==="upload"){
@@ -2367,7 +2368,7 @@ function updateIdentityUI(){
   if(wrap)wrap.hidden=!isAdmin();          // 只有管理者能選身分
   if(sel){sel.disabled=!isAdmin();if(isAdmin())sel.value=adminSelection.team+"|"+adminSelection.name+"|"+adminSelection.part;}
   if(st)st.textContent=
-    isAdmin()?"管理者：可選全部身分、錄全部音軌":
+    isAdmin()?"管理者：選身分後只能錄所選身分那一軌":
     !loggedInEmail?"尚未登入，請先按上方「團員登入」，身分依信箱自動辨識":
     identity.bound?"你是 "+teamLabel(identity.team)+" "+identity.part+" "+identity.name+"，只能錄自己那軌":
     "未綁定：尚未綁定團員身分，不能錄音，請聯絡管理者開通";
