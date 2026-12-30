@@ -602,6 +602,15 @@ details.panel>summary::after{
 details.panel[open]>summary::after{
   transform:translateY(-50%) rotate(90deg);
 }
+
+/* ===== 三列選單間距統一 ===== */
+#mixerPanel,#projectPanel,#micPanel{margin:0!important;padding:0!important}
+#mixerPanel>summary,#projectPanel>summary,#micPanel>summary{
+  height:64px!important;min-height:64px!important;max-height:64px!important;
+  padding:0 36px 0 2px!important;margin:0!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  line-height:1!important;box-sizing:border-box!important;border-top:none!important;
+}
 </style>
 </head>
 <body>
