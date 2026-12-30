@@ -1954,9 +1954,11 @@ async function drawArrangement(playheadSec){
     }
     if(pend&&pend.peaks){
       drawWave(pend.peaks,pend.duration,"#ffd166");
-      ctx.fillStyle="#ffd166";ctx.font="bold 12px 'Noto Sans TC',sans-serif";
+      // 待提交標籤錨定在暫存波形結尾，跟著縮放/捲動移動；結尾不在可視範圍就不畫，不夾到邊緣重疊波形
+      ctx.font="bold 12px 'Noto Sans TC',sans-serif";
+      const pendLabel="✓ 待提交",pendLabelW=ctx.measureText(pendLabel).width;
       const tx=X(t.offsetMs/1000+pend.duration)+8;
-      if(tx>W-80)ctx.fillText("✓ 待提交",Math.max(labelW+6,W-76),y+14);else ctx.fillText("✓ 待提交",tx,y+14);
+      if(tx>=labelW&&tx+pendLabelW<=W){ctx.fillStyle="#ffd166";ctx.fillText(pendLabel,tx,y+14);}
     }
     ctx.restore();
     // 左側標籤固定
