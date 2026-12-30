@@ -557,6 +557,20 @@ details.panel>summary{font-size:18px;padding:14px 0;border-top:1px solid #22383d
   .clock{font-size:19px}
   .volBtn{font-size:15px}
 }
+
+/* ===== 聲部置中、下拉選單三角與文字置中 ===== */
+.tpart{text-align:center!important;padding:0!important;line-height:52px!important}
+.tpart::-webkit-calendar-picker-indicator{display:none!important}
+select{
+  -webkit-appearance:none!important;appearance:none!important;
+  text-align:center!important;text-align-last:center!important;
+  padding-left:36px!important;padding-right:36px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d7e5e2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:right 14px center!important;
+  background-size:16px 16px!important;
+}
+select option{text-align:center}
 </style>
 </head>
 <body>
