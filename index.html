@@ -183,6 +183,12 @@ body{font-size:16px}
 .gainCtl{display:flex;align-items:center;gap:10px;flex:1 1 320px;min-width:0;font-weight:800;font-size:15px}
 .gainCtl input[type=range]{flex:1 1 140px;min-width:110px;height:44px;accent-color:var(--coral);touch-action:pan-y}
 .gainCtl .gainVal{font-family:Archivo,sans-serif;font-size:16px;min-width:118px;color:var(--yel);white-space:nowrap}
+.levelPct{font-family:Archivo,sans-serif;font-size:24px;font-weight:900;min-width:66px;text-align:right;color:var(--teal);white-space:nowrap}
+.levelPct.hot{color:var(--yel)}
+.levelPct.clip{color:#ff5a4e}
+.levelPeak{font-family:Archivo,sans-serif;font-size:15px;font-weight:900;min-width:92px;text-align:center;padding:7px 10px;border-radius:99px;border:1px solid var(--line);background:#0a1416;color:var(--mut);white-space:nowrap;cursor:pointer}
+.levelPeak.hot{color:var(--yel);border-color:var(--yel)}
+.levelPeak.clip{color:#fecaca;border-color:var(--coral);background:#4a1712}
 .clipLed{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:#0a1416;color:var(--mut);font-weight:900;font-size:13.5px;white-space:nowrap}
 .clipLed::before{content:"";width:12px;height:12px;border-radius:50%;background:#3a555c;flex:none}
 .clipLed.on{border-color:var(--coral);background:#4a1712;color:#fecaca;box-shadow:0 0 14px rgba(255,90,78,.55)}
@@ -401,6 +407,8 @@ body{font-size:16px}
     <div class="row" style="margin-top:8px">
       <span class="hint">電平</span>
       <div class="meter"><i id="levelBar"></i></div>
+      <span class="levelPct" id="levelPct" aria-label="目前電平百分比">0%</span>
+      <button type="button" class="levelPeak" id="levelPeak" title="點一下歸零峰值">峰值 0%</button>
       <span class="clipLed" id="clipLed" aria-label="削波警告燈">削波</span>
       <label class="switch"><input type="checkbox" id="monitorOn"> 監聽自己的聲音</label>
       <label class="switch"><input type="checkbox" id="echoCancel"> 回音消除</label>
@@ -545,6 +553,7 @@ let playback=null;          // {sources,nodes:Map,musicStart,raf,metroTimer,reco
 let micStream=null, micSource=null, micGain=null, micAnalyser=null, monitorGain=null, levelRaf=null;
 let micGainDb=6; // 錄音輸入增益（dB），預設 +6（約 2 倍），存 IndexedDB settings
 let clipHoldUntil=0;
+let micPeakHold=0,lastLevelTextAt=0;
 const MIC_GAIN_MIN_DB=0, MIC_GAIN_MAX_DB=24, MIC_GAIN_DEFAULT_DB=6, CLIP_PEAK=0.98;
 function clampMicGainDb(db){db=Number(db);if(!isFinite(db))db=MIC_GAIN_DEFAULT_DB;return Math.min(MIC_GAIN_MAX_DB,Math.max(MIC_GAIN_MIN_DB,db));}
 function micGainLinear(db){return Math.pow(10,clampMicGainDb(db)/20);} // dB -> 線性倍率：+6≈1.995、+12≈3.981、+24≈15.849
@@ -989,8 +998,14 @@ async function listMicDevices(){
     if(cur)sel.value=cur;
   }catch(e){}
 }
+function resetMicPeak(){
+  micPeakHold=0;
+  const pk=$("levelPeak");
+  if(pk){pk.textContent="峰值 0%";pk.classList.remove("hot","clip");}
+}
 function startLevelMeter(){
   cancelAnimationFrame(levelRaf);
+  resetMicPeak();
   const data=new Uint8Array(micAnalyser.frequencyBinCount);
   const draw=()=>{
     if(!micAnalyser)return;
@@ -998,6 +1013,15 @@ function startLevelMeter(){
     let peak=0;for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]-128)/128);
     // analyser 接在增益節點後，顯示的是實際錄進 WAV 的電平；100% = 滿刻度
     $("levelBar").style.width=Math.min(100,peak*100)+"%";
+    if(peak>micPeakHold)micPeakHold=peak;
+    const pctNow=performance.now();
+    if(pctNow-lastLevelTextAt>=80){ // 數字約每秒更新 12 次，看得清又即時
+      lastLevelTextAt=pctNow;
+      const pct=Math.round(peak*100),peakPct=Math.round(micPeakHold*100);
+      const pctEl=$("levelPct"),peakEl=$("levelPeak");
+      if(pctEl){pctEl.textContent=pct+"%";pctEl.classList.toggle("hot",pct>=70&&pct<98);pctEl.classList.toggle("clip",pct>=98);}
+      if(peakEl){peakEl.textContent="峰值 "+peakPct+"%";peakEl.classList.toggle("hot",peakPct>=70&&peakPct<98);peakEl.classList.toggle("clip",peakPct>=98);}
+    }
     const now=performance.now();
     if(peak>=CLIP_PEAK)clipHoldUntil=now+1200; // 紅燈保持 1.2 秒，短暫爆音也看得到
     const led=$("clipLed");
@@ -2766,6 +2790,7 @@ function bindEvents(){
   });
   $("btnMixdown").addEventListener("click",mixdown);
   $("btnMic").addEventListener("click",openMic);
+  $("levelPeak").addEventListener("click",resetMicPeak);
   $("micGainDb").addEventListener("input",e=>setMicGainDb(e.target.value));
   $("micGainDb").addEventListener("change",e=>{setMicGainDb(e.target.value,false);
     idb("settings","readwrite",st=>st.put(micGainDb,"micGainDb")).catch(()=>{});});
