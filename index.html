@@ -483,6 +483,59 @@ body{background:#000}
   .track{display:block}
   .track .thead{flex-wrap:nowrap}
 }
+
+/* ===== 截圖風格最終覆寫 ===== */
+body{background:#000!important;background-image:none!important}
+.wrap{display:flex!important;flex-direction:column;max-width:760px;margin:10px auto 120px!important;padding:26px 22px 30px!important;background:#0c1a1e;border-radius:28px}
+.hero{order:1}#helpPanel{order:2}.teamTabs{order:3}#identityPanel{order:4}#arrPanel{order:5}#tracksPanel{order:6}#mixerPanel{order:7}#projectPanel{order:8}#micPanel{order:9}.wrap>p.hint{order:10}
+.panel{background:transparent!important;border:none!important;box-shadow:none!important;padding:10px 0!important;margin:6px 0!important}
+.topbar{display:flex;align-items:flex-start;gap:10px;padding:0!important}
+.siteTitle{font-size:34px!important;font-weight:900;margin:0!important}
+.siteSub{font-size:17px!important;color:#c7d8d5!important;margin:4px 0 0!important}
+.syncPill{margin-left:auto;background:transparent!important;border:none!important;color:#8fa8a4;font-size:12px}
+.iconBtn{background:transparent!important;border:none!important;color:#fff;width:44px;height:44px}
+.iconBtn svg{width:26px;height:26px}
+#helpPanel summary{font-size:17px;padding:10px 0;border-bottom:1px solid #22383d}
+.teamTabs{display:flex;gap:14px;margin:18px 0 6px}
+.teamTab{flex:0 0 auto;border:none!important;border-radius:99px!important;padding:12px 28px!important;font-size:18px;background:transparent!important;color:#9db8b4!important}
+.teamTab.active{background:#26343a!important;color:#fff!important}
+.teamTab svg{display:none}
+.fieldLabel{display:block;font-size:15px;color:#d7e5e2;margin-bottom:8px}
+.songRow{display:flex;gap:16px;align-items:flex-end}
+.songField{flex:1}.songField select{width:100%;background:#13262b!important;border:1px solid #2a4248!important;border-radius:99px!important;padding:14px 18px!important;font-size:17px;color:#fff}
+.identityBox{text-align:right}.identityChip{font-size:19px;font-weight:700;background:none!important;border:none!important;padding:0!important}
+#identityStatus{font-size:12px;color:#7d9691}
+.modeRow{display:flex;gap:14px;margin-top:16px}
+.modeBtn{border:none!important;border-radius:99px!important;padding:12px 26px!important;font-size:17px;background:transparent!important;color:#9db8b4!important}
+.modeBtn.active{background:#26343a!important;color:#fff!important}
+#arrPanel h2,#tracksPanel h2{font-size:23px!important;font-weight:900}
+.arrCount{font-size:16px;color:#c7d8d5}
+#btnScanNow{background:#1b3036!important;border:none!important;border-radius:99px!important;padding:9px 16px!important;color:#fff}
+.arrWrap{border:none!important;border-radius:14px;background:#0a1416}
+.legend,#tracksPanel>p.hint{display:none!important}
+.track{background:transparent!important;border:none!important;border-bottom:1px solid #1c2f34!important;border-radius:0!important;padding:14px 0!important;margin:0!important;box-shadow:none!important}
+.thead{display:flex;align-items:center;gap:14px}
+.tpart{width:52px!important;height:52px!important;border:none!important;border-radius:12px!important;text-align:center;font-weight:900;font-size:17px;color:#10201f!important;flex:0 0 52px}
+.tname{background:transparent!important;border:none!important;font-size:19px!important;font-weight:700;color:#fff;width:110px;padding:0!important}
+.ownSuffix{font-size:17px;color:#fff}
+.tstatus{display:block;color:#b9cbc8;font-size:15px;margin-top:2px}
+.wavewrap{display:none!important}
+.iconChip{background:transparent!important;border:none!important;color:#d7e5e2!important;width:44px;height:44px;font-size:18px}
+.recBtn{color:#ff5a4e!important}.muteBtn.on-m{background:#26343a!important;border-radius:50%}
+#btnAddTrack{background:#1b3036!important;border:none!important;border-radius:99px!important;padding:10px 18px!important;color:#fff}
+details.panel>summary{font-size:18px;padding:14px 0;border-top:1px solid #22383d}
+.transport{position:fixed!important;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;max-width:736px;margin:0 auto!important;background:#13262b!important;border:none!important;border-radius:22px!important;padding:14px 18px!important;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.transport .trow{display:flex;align-items:center;gap:14px;flex-wrap:nowrap}
+#btnPlay{width:60px;height:60px;border-radius:50%!important;background:#19d3c5!important;border:none!important;color:#06231f!important;flex:0 0 60px}
+#btnPlay svg{width:26px;height:26px}
+.stopBtn{background:transparent!important;border:none!important;color:#fff}
+.clock{font-size:21px;color:#ffd166;min-width:86px}
+.clock small{display:none}
+.volBtn,#btnSettings{background:transparent!important;border:none!important;color:#fff;font-size:16px}
+.progress{height:8px;background:#26343a;border-radius:99px;margin-top:12px}
+.progress i{background:#19d3c5!important}
+@media(max-width:560px){.wrap{margin:0 0 120px!important;border-radius:0 0 28px 28px;padding:22px 18px 26px!important}.tname{width:82px}.iconChip{width:38px}}
+
 </style>
 </head>
 <body>
