@@ -572,6 +572,32 @@ select{
   background-size:16px 16px!important;
 }
 select option{text-align:center}
+
+/* ===== 可展開選單：標題置中、右邊小三角、展開旋轉 ===== */
+details.panel>summary{
+  position:relative!important;
+  display:flex!important;align-items:center;justify-content:center!important;
+  text-align:center!important;width:100%;
+  list-style:none!important;cursor:pointer;
+  padding-left:36px!important;padding-right:36px!important;
+  box-sizing:border-box;
+}
+details.panel>summary::-webkit-details-marker{display:none!important}
+details.panel>summary::marker{content:""!important}
+details.panel>summary::after{
+  content:"";
+  position:absolute;right:8px;top:50%;
+  width:0;height:0;
+  border-top:6px solid transparent;
+  border-bottom:6px solid transparent;
+  border-left:9px solid #d7e5e2;
+  transform:translateY(-50%) rotate(0deg);
+  transform-origin:center;
+  transition:transform .2s ease;
+}
+details.panel[open]>summary::after{
+  transform:translateY(-50%) rotate(90deg);
+}
 </style>
 </head>
 <body>
