@@ -94,6 +94,9 @@ select.txt{max-width:100%}
 .cloudBanner{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;border:2px solid var(--yel);background:rgba(255,209,102,.14);font-weight:800;line-height:1.6}
 .cloudBanner.show{display:block}
 .cloudBanner.ok{border-color:var(--teal);background:rgba(45,212,191,.12)}
+.cloudRetryBtn{display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:10px;background:var(--coral);color:#fff;font-size:16px;font-weight:900;cursor:pointer}
+.cloudRetryBtn:active{filter:brightness(.9)}
+.cloudRetryBtn:disabled{opacity:.55;cursor:default}
 .wavewrap{position:relative;margin:8px 0 4px;background:#0a1416;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:pan-y;cursor:ew-resize}
 .wavewrap canvas{display:block;width:100%;height:56px}
 .waveempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12.5px;pointer-events:none;padding:0 10px;text-align:center}
@@ -2303,6 +2306,13 @@ function updateSyncPill(state,text){
   pill.className="syncPill "+(state||"");
   $("syncPillText").textContent=/尚未登入|未連線/.test(text)?"未連線":/同步失敗|有新版/.test(text)?"同步失敗":/待上傳/.test(text)?"待上傳":/同步中/.test(text)?"同步中":"已同步";$("syncPill").title=text;
 }
+async function retryCloudUploads(){
+  clearTimeout(cloudRetryTimer);
+  for(const it of cloudQueue)if(it.state==="failed"){it.state="pending";it.error="";}
+  await persistCloudQueue();updateCloudBanner();
+  if(!gToken){googleLogin();return;}
+  processCloudQueue();
+}
 function updateCloudBanner(){
   const el=$("cloudBanner");if(!el)return;
   const pending=cloudQueue.filter(it=>it.state!=="uploading");
@@ -2313,10 +2323,12 @@ function updateCloudBanner(){
   el.className="cloudBanner show";
   let msg="⚠ 尚未存到樂團雲端："+cloudQueue.length+" 項";
   if(uploading.length)msg+="（上傳中 "+uploading.length+" 項）";
-  if(failed.length)msg+="（失敗 "+failed.length+" 項，點音軌上的紅色按鈕重試）";
+  if(failed.length)msg+="（失敗 "+failed.length+" 項）";
   if(reason)msg+="。原因："+reason+" — 錄音已先存本機，處理好後會自動補傳，不會遺失。";
+  else if(failed.length)msg+="。錄音已先存本機，按下方按鈕重新上傳。";
   else msg+="。正在自動上傳到樂團共用資料夾…";
-  el.textContent=msg;
+  const retryable=cloudQueue.filter(it=>it.state!=="uploading").length;
+  el.innerHTML=esc(msg)+(retryable?'<button type="button" class="cloudRetryBtn" onclick="retryCloudUploads()">重試上傳（'+retryable+' 項）</button>':'');
   updateSyncPill(failed.length?"err":"busy",failed.length?"同步失敗，待重試":(uploading.length?"同步中":"待上傳 "+cloudQueue.length+" 項"));
 }
 async function loadProjectForQueue(item){
