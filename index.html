@@ -182,7 +182,7 @@ body{font-size:16px}
 /* 錄音輸入增益 + 削波紅燈 */
 .gainCtl{display:flex;align-items:center;gap:10px;flex:1 1 320px;min-width:0;font-weight:800;font-size:15px}
 .gainCtl input[type=range]{flex:1 1 140px;min-width:110px;height:44px;accent-color:var(--coral);touch-action:pan-y}
-.gainCtl .gainVal{font-family:Archivo,sans-serif;font-size:16px;min-width:118px;color:var(--yel);white-space:nowrap}
+.gainCtl .gainVal{font-family:Archivo,sans-serif;font-size:20px;font-weight:900;min-width:70px;text-align:right;color:var(--yel);white-space:nowrap}
 .levelPct{font-family:Archivo,sans-serif;font-size:24px;font-weight:900;min-width:66px;text-align:right;color:var(--teal);white-space:nowrap}
 .levelPct.hot{color:var(--yel)}
 .levelPct.clip{color:#ff5a4e}
@@ -392,15 +392,15 @@ body{font-size:16px}
 
   <!-- mic -->
   <details class="panel" id="micPanel"><summary>麥克風與監聽</summary>
-    <p class="sub"><span class="warn">請戴耳機</span>。電平衝到 70～85% 最剛好，削波亮燈就調低增益。</p>
+    <p class="sub"><span class="warn">請戴耳機</span>。電平衝到 70～85% 最剛好，削波亮燈就調低放大。</p>
     <div class="row">
       <button class="btn primary" id="btnMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>開啟麥克風</button>
       <select class="txt grow" id="micDevice" aria-label="選擇麥克風裝置"><option value="">預設麥克風</option></select>
     </div>
     <div class="row" style="margin-top:8px">
-      <label class="gainCtl" for="micGainDb">錄音輸入增益
-        <input type="range" id="micGainDb" min="0" max="24" step="0.5" value="6" aria-label="錄音輸入增益，0 到 +24 dB">
-        <span class="gainVal" id="micGainVal">+6.0 dB（約 2.0 倍）</span>
+      <label class="gainCtl" for="micGainDb">錄音音量放大
+        <input type="range" id="micGainDb" min="0" max="24" step="0.5" value="6" aria-label="錄音音量放大">
+        <span class="gainVal" id="micGainVal">200%</span>
       </label>
       
     </div>
@@ -561,7 +561,7 @@ function micInputNode(){return micGain||micSource;} // 增益後節點：電平�
 function updateMicGainUI(){
   const slider=$("micGainDb"),val=$("micGainVal");
   if(slider)slider.value=String(micGainDb);
-  if(val)val.textContent="+"+micGainDb.toFixed(1)+" dB（約 "+micGainLinear(micGainDb).toFixed(1)+" 倍）";
+  if(val)val.textContent=Math.round(micGainLinear(micGainDb)*100)+"%";
 }
 let micGainSaveTimer=null;
 function persistMicGainDb(){
@@ -973,7 +973,7 @@ async function openMic(){
     const proc=[st.echoCancellation?"回音消除開":null,st.noiseSuppression?"降噪開":null,st.autoGainControl?"自動增益開":null].filter(Boolean);
     $("micStatus").innerHTML="麥克風已開啟 <b style='color:var(--teal)'>●</b> 無損 WAV 48kHz／24-bit 單聲道，約 8.6 MB／分鐘"+
       (audioCtx.sampleRate!==48000?"（裝置取樣率 "+audioCtx.sampleRate+"Hz，存檔時轉 48kHz）":"")+
-      (proc.length?"；目前處理："+proc.join("、"):"；原音模式（處理全關）")+"；輸入增益 +"+micGainDb.toFixed(1)+" dB。戴好耳機就可以錄了，削波紅燈亮起請調低增益。";
+      (proc.length?"；目前處理："+proc.join("、"):"；原音模式（處理全關）")+"；錄音音量放大 "+Math.round(micGainLinear(micGainDb)*100)+"%。戴好耳機就可以錄了，削波紅燈亮起請調低放大。";
     await listMicDevices();
     ensureRecWorklet(); // 預載無損錄音 worklet，避免鳴槍時才載入造成開頭缺樣本
     startLevelMeter();
