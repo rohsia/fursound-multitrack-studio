@@ -302,6 +302,7 @@ body{font-size:16px}
     <div class="row">
       <span class="cloudBarTitle">樂團雲端</span>
       <button type="button" class="btn primary" id="btnGoogleLogin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7z"/></svg>團員登入</button>
+      <button type="button" class="btn" id="btnScanNow" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span id="btnScanNowLabel">立即掃描</span></button>
       <span class="status" id="googleStatus">尚未登入</span>
     </div>
     
@@ -1700,7 +1701,7 @@ function bandFolderId(){
   return /^[A-Za-z0-9_-]{10,}$/.test(v)?v:"";
 }
 function setCloudEnabled(on){
-  ["btnUpload","btnCloudRefresh"]
+  ["btnUpload","btnCloudRefresh","btnScanNow"]
     .forEach(id=>{$(id).disabled=!on;});
 }
 const LOGIN_REMEMBER_KEY="fursoundLoginRemembered",LOGIN_HINT_KEY="fursoundLoginHint";
@@ -1745,6 +1746,7 @@ function ensureTokenClient(){
       if(loggedInEmail&&!identity.bound)toast("這個信箱尚未綁定團員身分，不能錄音。請聯絡管理者開通。");
       setCloudEnabled(true);
       scanCloudProjects(); // 登入後自動掃描主團/副團已建立的專案
+      setTimeout(()=>autoScanCurrentProject(false),2000); // 目前專案新提交背景載入，不跳提示
       processCloudQueue(); // 登入後自動補傳待上傳佇列
       if(resolve)resolve(true);
     },
@@ -2396,6 +2398,201 @@ async function openCloudProject(folderId){
 }
 
 
+/* ===== 目前專案新提交：每 30 秒背景掃描，靜默載入（不顯示狀態、不跳提示） ===== */
+/* auto-scan-pure:start（純邏輯，可獨立模擬驗證） */
+function compareTrackVersions(a,b){
+  if(!a&&!b)return 0;if(!a)return -1;if(!b)return 1;
+  if(a.date!==b.date)return a.date<b.date?-1:1;
+  return a.version===b.version?0:(a.version<b.version?-1:1);
+}
+function autoScanTrackDecision(local,cloudFile){
+  if(!cloudFile)return "skip-none";
+  if(local&&(local.pending||local.queued||["pending","uploading","failed"].includes(local.cloudState||"")))
+    return "skip-busy"; // 本機新版還沒上傳完，不能被雲端舊版蓋掉
+  if(!local||!local.hasAudio)return "load";
+  const cloudBase=String(cloudFile.name||"").replace(/\.[^.]+$/,"");
+  const cloudSize=Number(cloudFile.size||0),localSize=Number(local.blobSize||0);
+  if(cloudBase&&cloudBase===(local.fileName||"")&&cloudSize&&cloudSize===localSize)return "skip-same";
+  const cmp=compareTrackVersions(parseTrackFileName(cloudFile.name),parseTrackFileName(local.fileName||""));
+  if(cmp<0)return "skip-local-newer";
+  return "load"; // 雲端版本較新，或同版本但檔案內容已換（大小不同）
+}
+function chooseCloudTrackFile(tm,entry){
+  if(!tm||!tm.file||!entry)return null; // project.json 沒指向檔案＝已清除，不從歷史檔復活
+  const metaFile=entry.fileByPath?entry.fileByPath.get(tm.file):null;
+  const member=String(tm.file).split("/")[1];
+  const cand=(entry.trackEntries||[]).find(e=>e.memberName===member||e.memberName===tm.name);
+  const latest=cand&&cand.files&&cand.files.length?cand.files[0]:null;
+  if(latest&&latest!==metaFile){
+    const metaVer=parseTrackFileName(metaFile?metaFile.name:(tm.fileName||tm.file));
+    // 音軌已上傳、project.json 還沒跟上（或同步衝突）時，較新且晚於 project.json 的檔案就是新提交
+    if(compareTrackVersions(parseTrackFileName(latest.name),metaVer)>0&&
+       driveTimeMs(latest)>(entry.projectJsonModifiedMs||0))return latest;
+  }
+  return metaFile||latest||null;
+}
+/* auto-scan-pure:end */
+let autoScanBusy=false,autoScanDeferred=false,autoScanManualQueued=false,autoScanManualActive=false;
+let autoScanTimer=null,autoScanRetryTimer=null,lastAutoScanAt=0,autoScanStaged=null;
+const autoScanFailedSig=new Map(); // 下載/解碼失敗的檔案簽名，避免每 30 秒重抓同一壞檔
+function isRecordingNow(){return !!((playback&&playback.recording)||pcmRecorder);}
+function updateScanNowButton(){
+  const btn=$("btnScanNow"),label=$("btnScanNowLabel");
+  if(!btn||!label)return;
+  btn.disabled=!gToken||autoScanManualActive||autoScanManualQueued;
+  label.textContent=(autoScanManualActive||autoScanManualQueued)?"掃描中…":"立即掃描";
+}
+function scheduleAutoScanRetry(){
+  if(autoScanRetryTimer)return;
+  autoScanRetryTimer=setTimeout(async()=>{
+    autoScanRetryTimer=null;
+    if(isRecordingNow()){scheduleAutoScanRetry();return;} // 錄音中延後，停了再載入
+    if(autoScanStaged){const staged=autoScanStaged;autoScanStaged=null;await applyAutoScanStaged(staged);}
+    if(autoScanDeferred||autoScanManualQueued){
+      const manual=autoScanManualQueued;autoScanDeferred=false;autoScanManualQueued=false;
+      autoScanCurrentProject(manual);
+    }
+    updateScanNowButton();
+  },2000);
+}
+async function findCurrentCloudEntry(proj){
+  const rootId=bandFolderId();if(!rootId)return null;
+  const rootChildren=await driveList("'"+rootId+"' in parents and trashed=false");
+  const teamFolder=rootChildren.find(f=>isDriveFolder(f)&&f.name===teamLabel(proj.team));
+  if(!teamFolder)return null;
+  const folders=(await driveList("'"+teamFolder.id+"' in parents and trashed=false")).filter(isDriveFolder);
+  const folder=folders.find(f=>f.name===safeName(proj.name));
+  if(!folder)return null;
+  return fetchCloudProjectEntry(proj.team,folder);
+}
+async function decodeDownloadedTrack(blob){
+  const off=new OfflineAudioContext(1,1,48000);
+  const buf=await off.decodeAudioData(await blob.arrayBuffer());
+  let peak=0;const d=buf.getChannelData(0),step=Math.max(1,Math.floor(d.length/20000));
+  for(let i=0;i<d.length;i+=step)peak=Math.max(peak,Math.abs(d[i]));
+  return {duration:buf.duration,peak};
+}
+async function applyAutoScanStaged(staged){
+  if(!staged||!project||project.id!==staged.projectId)return; // 已切專案，丟棄暫存結果
+  if(isRecordingNow()){autoScanStaged=staged;scheduleAutoScanRetry();return;}
+  const proj=project;let changed=0;
+  for(const item of staged.items){
+    if(project!==proj)return;
+    let t=item.trackId?proj.tracks.find(x=>x.id===item.trackId):null;
+    if(!t){
+      if(proj.tracks.length>=32)continue;
+      t=newTrack(item.tm.name,item.tm.part,proj.tracks.length);
+      Object.assign(t,{type:item.tm.type||"vocal",offsetMs:item.tm.offsetMs||0,color:item.tm.color||t.color});
+      proj.tracks.push(t);
+    }
+    // 套用前再確認一次：期間使用者可能已錄新版待提交／排入上傳
+    const queued=cloudQueue.some(it=>it.projectId===proj.id&&it.trackId===t.id);
+    if((pendingTake&&pendingTake.trackId===t.id)||queued||["pending","uploading","failed"].includes(t.cloudState||""))continue;
+    t.blob=item.blob;t.mime=item.mime;t.hasAudio=true;t.duration=item.duration;t.peak=item.peak;
+    t.cloudState="synced";t.cloudError="";
+    if(item.tm.versionHistory&&typeof item.tm.versionHistory==="object")
+      for(const d of Object.keys(item.tm.versionHistory))noteTrackVersion(t,d,item.tm.versionHistory[d]);
+    const parsed=parseTrackFileName(item.file.name);
+    if(parsed)setTrackFileVersion(t,parsed.date,parsed.version);
+    else if(item.tm.fileName)t.fileName=String(item.tm.fileName).replace(/\.[^.]+$/,"");
+    bufferCache.delete(t.id);peakCache.delete(t.id);
+    await saveBlob(t);
+    changed++;
+  }
+  if(!changed)return;
+  // 雲端 project.json 與本機內容一致時才推進同步基準，避免繞過設定衝突保護
+  try{
+    const meta=staged.entry&&staged.entry.meta;
+    if(meta&&meta.project){
+      const {meta:localMeta}=await projectFiles(proj);
+      const canon=m=>JSON.stringify({project:{name:m.project.name,team:m.project.team,bpm:m.project.bpm,beatsPerBar:m.project.beatsPerBar,countInBars:m.project.countInBars??1},
+        tracks:(m.tracks||[]).map(x=>({name:x.name,part:x.part,type:x.type||"vocal",offsetMs:x.offsetMs,file:x.file||""}))});
+      if(canon(meta)===canon(localMeta))
+        proj.cloudBaseMs=Math.max(proj.cloudBaseMs||0,staged.entry.projectJsonModifiedMs||0);
+    }
+  }catch(e){}
+  try{await idb("projects","readwrite",st=>st.put(projectMeta(proj)));teamProjects[proj.team]=proj;}catch(e){}
+  if(playback&&!playback.recording){
+    // 播放不中斷：已排程的聲音不變，時序面板下一幀就畫新波形；音軌卡等停止時 renderTracks 更新
+    drawArrangement(seekSec);
+  }else{
+    const openStates=[...document.querySelectorAll("#trackList details.more")].map(d=>d.open);
+    renderTracks();
+    document.querySelectorAll("#trackList details.more").forEach((d,i)=>{if(openStates[i])d.open=true;});
+  }
+}
+async function autoScanCurrentProject(manual){
+  if(manual){
+    if(!gToken){toast("先登入 Google，才能掃描雲端新提交");return;}
+    if(autoScanBusy){autoScanManualQueued=true;updateScanNowButton();return;}
+    if(isRecordingNow()){
+      autoScanDeferred=true;autoScanManualQueued=true;updateScanNowButton();
+      toast("錄音中，停止後會自動掃描雲端新提交");scheduleAutoScanRetry();return;
+    }
+    autoScanManualActive=true;updateScanNowButton();
+  }else{
+    if(!gToken||!project||navigator.onLine===false||document.hidden)return;
+    if(autoScanBusy||cloudBusy)return;
+    if(isRecordingNow()){autoScanDeferred=true;scheduleAutoScanRetry();return;}
+  }
+  if(!project){autoScanManualActive=false;updateScanNowButton();return;}
+  const proj=project,projId=proj.id;
+  autoScanBusy=true;lastAutoScanAt=Date.now();
+  try{
+    const entry=await findCurrentCloudEntry(proj);
+    if(!entry){
+      if(manual)toast("雲端還沒有這個專案，先同步一次再掃描");
+      return;
+    }
+    if(project!==proj||!entry.meta||!Array.isArray(entry.meta.tracks))return;
+    const items=[];
+    for(const tm of entry.meta.tracks){
+      const file=chooseCloudTrackFile(tm,entry);
+      if(!file)continue;
+      let t=proj.tracks.find(x=>x.name===tm.name&&x.part===tm.part)||
+            proj.tracks.filter(x=>x.name===tm.name)[0]||null;
+      const queued=t?cloudQueue.some(it=>it.projectId===projId&&it.trackId===t.id):false;
+      const decision=autoScanTrackDecision(t?{
+        hasAudio:t.hasAudio,fileName:t.fileName,blobSize:t.blob?t.blob.size:0,cloudState:t.cloudState,
+        pending:!!(pendingTake&&pendingTake.trackId===t.id),queued
+      }:null,file);
+      if(decision!=="load")continue;
+      const sig=projId+"/"+(tm.name||"")+"/"+file.id+"/"+(file.modifiedTime||"")+"/"+(file.size||"");
+      if(autoScanFailedSig.get(sig))continue;
+      try{
+        const raw=await (await driveFetch("https://www.googleapis.com/drive/v3/files/"+file.id+"?alt=media")).blob();
+        if(!raw.size)throw new Error("空檔案");
+        const mime=file.mimeType||tm.mime||raw.type||"audio/wav";
+        const blob=raw.type===mime?raw:new Blob([raw],{type:mime});
+        const info=await decodeDownloadedTrack(blob);
+        items.push({trackId:t?t.id:"",tm,file,blob,mime,duration:info.duration,peak:info.peak});
+      }catch(e){autoScanFailedSig.set(sig,Date.now());}
+    }
+    if(items.length&&project===proj){
+      const staged={projectId:projId,entry,items};
+      if(isRecordingNow()){autoScanStaged=staged;scheduleAutoScanRetry();}
+      else await applyAutoScanStaged(staged);
+    }
+  }catch(e){
+    if(manual)toast("立即掃描失敗："+e.message); // 自動掃描失敗完全靜默，下一輪再試
+  }finally{
+    autoScanBusy=false;
+    if(manual){autoScanManualActive=false;}
+    updateScanNowButton();
+    if(autoScanManualQueued&&!isRecordingNow()){
+      autoScanManualQueued=false;autoScanDeferred=false;updateScanNowButton();
+      autoScanCurrentProject(true);
+    }else if(autoScanManualQueued||autoScanDeferred)scheduleAutoScanRetry();
+  }
+}
+function startAutoCloudScan(){
+  if(autoScanTimer)return;
+  autoScanTimer=setInterval(()=>autoScanCurrentProject(false),30000); // 每 30 秒背景檢查目前專案
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden&&Date.now()-lastAutoScanAt>=30000)autoScanCurrentProject(false);
+  });
+}
+
 /* ================= team switch ================= */
 function updateTeamTabs(){
   const isMain=currentTeam==="main";
@@ -2583,6 +2780,7 @@ function bindEvents(){
   $("btnGoogleLogin").addEventListener("click",googleLogin);
   $("btnUpload").addEventListener("click",uploadToDrive);
   $("btnCloudRefresh").addEventListener("click",()=>scanCloudProjects());
+  $("btnScanNow").addEventListener("click",()=>autoScanCurrentProject(true));
   document.querySelectorAll("[data-cloud-choice]").forEach(b=>
     b.addEventListener("click",()=>closeCloudModal(b.dataset.cloudChoice)));
   $("cloudOpenModal").addEventListener("click",e=>{if(e.target===$("cloudOpenModal"))closeCloudModal("cancel");});
@@ -2590,6 +2788,7 @@ function bindEvents(){
   window.addEventListener("online",()=>processCloudQueue());
 }
 async function init(){
+  startAutoCloudScan();
   reorderLayout();
   bindEvents();
   buildIdentityOptions();
