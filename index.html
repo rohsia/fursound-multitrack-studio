@@ -370,6 +370,46 @@ button,.btn{min-height:44px}
   .track .pendingInline,.track details.more{grid-column:1/-1}
   .wavewrap canvas{height:52px}
 }
+
+/* ===== 規格13：視覺樣式統一 ===== */
+:root{
+  --fs-title:19px; --fs-section:16px; --fs-body:14px; --fs-sub:13px; --fs-min:12px;
+  --icon:20px; --touch:44px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
+  --radius:8px; --radius-sm:6px; --divider:1px solid var(--line);
+  --page-pad:12px;
+}
+@media (min-width:1024px){:root{--page-pad:20px}}
+body{font-size:var(--fs-body);background-image:none}
+.wrap{padding-left:var(--page-pad);padding-right:var(--page-pad)}
+.siteTitle{font-size:var(--fs-title)}
+.panel h2,#tracksPanel h2,#arrPanel h2,details.panel summary{font-size:var(--fs-section)}
+.panel .sub,.hint,.status,.tdur,.cpMeta{font-size:var(--fs-sub)}
+.btn,.tbtn,.chip,.field,.switch,.ctl{font-size:var(--fs-body)}
+.btn svg,.tbtn svg,.chip svg,.iconBtn svg{width:var(--icon);height:var(--icon)}
+button,.btn,.tbtn,.chip,.iconBtn,.syncPill{min-height:var(--touch)}
+.panel,.track,.transport,.arrWrap,.cloudProj,.modalCard,.volPanel,.transport .adv{border-radius:var(--radius)}
+.btn,.tbtn,.chip,.txt,.field input,.field select{border-radius:var(--radius-sm)}
+/* 移除裝飾性外發光（保留功能性陰影於浮動面板） */
+.cloudBar,.track.armed,.track.hasPending,.cloudProj.current,.clipLed.on{box-shadow:none}
+.clipLed.on::before{box-shadow:none}
+.clock{text-shadow:none}
+.teamTab.active.main,.teamTab.active.sub{box-shadow:inset 0 -3px 0 var(--teal)}
+/* 音軌列以細分隔線區分，不用多層邊框卡片 */
+.track{border:0;border-bottom:var(--divider);border-left:6px solid var(--tc,#2dd4bf);border-radius:0;margin:0;padding:4px 8px;background:transparent}
+.track.hasPending{border-bottom:var(--divider);outline:2px solid var(--yel);outline-offset:-2px}
+.wavewrap{margin:0;border-radius:var(--radius-sm)}
+#arrPanel h2{display:block;margin:0}
+.arrHead{margin-bottom:var(--sp-2)}
+#btnScanNow{min-height:var(--touch)}
+@media (max-width:767px){
+  .wrap{padding-left:var(--page-pad);padding-right:var(--page-pad)}
+  /* 手機音軌：控制列44 + 波形36 + 上下padding8 + 分隔線1 = 89px ≤ 96px */
+  .thead{min-height:44px}
+  .wavewrap canvas{height:36px}
+  /* 底部播放列：操作列44 + 進度8+間距6 + 上下padding16 = 74px ≤ 104px（不含安全區） */
+  .transport .trow{min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -400,7 +440,7 @@ button,.btn{min-height:44px}
     <div class="row">
       <span class="cloudBarTitle">樂團雲端</span>
       <button type="button" class="btn primary" id="btnGoogleLogin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7z"/></svg>團員登入</button>
-      <button type="button" class="btn" id="btnScanNow" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span id="btnScanNowLabel">立即掃描</span></button>
+
       <span class="status" id="googleStatus">尚未登入</span>
     </div>
     
@@ -518,8 +558,7 @@ button,.btn{min-height:44px}
 
   </details>
   <section class="panel" id="arrPanel">
-    <h2>時序面板<span class="en">ARRANGEMENT</span></h2>
-    <p class="sub">點波形定位播放位置。</p>
+    <div class="row arrHead"><h2>時序圖</h2><span class="spacer"></span><button type="button" class="btn" id="btnScanNow" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span id="btnScanNowLabel">立即掃描</span></button></div>
     <div class="row"><label class="arrZoom">放大 <input type="range" id="arrZoom" min="0" max="100" step="1" value="0" aria-label="時間軸放大"><span class="status" id="arrZoomVal">整段</span></label>
     <span class="status" id="seekStatus">0:00.0</span></div>
     <div class="arrWrap" id="arrWrap"><div class="arrInner" id="arrInner"><canvas id="arrangement" aria-label="全音軌波形時間軸"></canvas></div></div>
@@ -529,7 +568,7 @@ button,.btn{min-height:44px}
   <!-- tracks -->
   <section id="tracksPanel">
     <div class="row" style="margin:16px 2px 2px">
-      <h2 style="margin:0;font-size:19px;font-weight:900">音軌 <span class="status" id="trackCount"></span></h2>
+      <h2 style="margin:0">音軌 <span class="status" id="trackCount"></span></h2>
       <span class="spacer"></span>
       <span class="addMenu" id="addMenu" hidden><button class="btn" id="btnAddRef">＋ 參考音軌</button></span>
       <button class="btn" id="btnAddTrack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>＋ 新增音軌</button>
@@ -548,7 +587,7 @@ button,.btn{min-height:44px}
   </section>
 
   <details class="panel" id="mixerPanel">
-    <summary>混音台 MIXER</summary>
+    <summary>混音台</summary>
     
     <div class="mixer" id="mixer"></div>
   </details>
@@ -2764,6 +2803,7 @@ function updateTeamTabs(){
   const badge=$("teamBadge");badge.textContent=teamLabel(currentTeam);
   badge.className="teamBadge "+currentTeam;
   document.title="FurSound "+teamLabel(currentTeam)+" 多音軌錄音室";
+  if(uiPrefsLoaded)saveUiPref("lastTeam",currentTeam);
 }
 async function switchTeam(team){
   if(team===currentTeam||!TEAMS[team])return;
@@ -2826,6 +2866,22 @@ function setMode(mode){
   updateIdentityUI();persistIdentityMode();
   if(project)renderTracks();
   toast(uiMode==="practice"?"練習模式：自己的聲部已預設靜音，可在音軌按 M 解除":"錄音模式：在自己那軌按紅色錄音");
+}
+
+/* ===== 規格14：個人介面偏好（只存本機，不寫共用專案） ===== */
+const UI_PREF_KEY="fursound.uiPrefs.v1";
+let uiPrefsLoaded=false;
+function loadUiPrefs(){try{return JSON.parse(localStorage.getItem(UI_PREF_KEY)||"{}")||{};}catch(e){return {};}}
+function saveUiPref(k,v){try{const p=loadUiPrefs();p[k]=v;localStorage.setItem(UI_PREF_KEY,JSON.stringify(p));}catch(e){}}
+function applyUiPrefs(){
+  const p=loadUiPrefs();
+  const map={helpOpen:"helpPanel",projectOpen:"projectPanel",mixerOpen:"mixerPanel",micOpen:"micPanel",advOpen:"advTransport"};
+  for(const k in map){const el=$(map[k]);if(el&&typeof p[k]==="boolean")el.open=p[k];}
+  uiPrefsLoaded=true;
+}
+function bindUiPrefs(){
+  const map={helpPanel:"helpOpen",projectPanel:"projectOpen",mixerPanel:"mixerOpen",micPanel:"micOpen",advTransport:"advOpen"};
+  for(const id in map){const el=$(id);if(el)el.addEventListener("toggle",()=>{if(uiPrefsLoaded)saveUiPref(map[id],el.open);});}
 }
 function reorderLayout(){
   const wrap=document.querySelector(".wrap");if(!wrap)return;
@@ -2994,9 +3050,12 @@ async function init(){
   startAutoCloudScan();
   reorderLayout();
   bindEvents();
+  bindUiPrefs();applyUiPrefs();
   buildIdentityOptions();
   loadCloudQueue().then(()=>processCloudQueue());
-  project=defaultProject("main");teamProjects.main=project;updateTeamTabs();
+  const savedTeam=loadUiPrefs().lastTeam;
+  if(savedTeam&&TEAMS[savedTeam])currentTeam=savedTeam;
+  project=defaultProject(currentTeam);teamProjects[currentTeam]=project;updateTeamTabs();
   updateMicGainUI();
   try{
     const savedAdminSel=await idb("settings","readonly",st=>st.get("adminSelection"));
@@ -3016,7 +3075,7 @@ async function init(){
     const savedGain=await idb("settings","readonly",st=>st.get("micGainDb"));
     if(savedGain!==undefined&&savedGain!==null)setMicGainDb(savedGain,false);
     applyBuiltInCloudSettings();
-    const lastId=await idb("settings","readonly",st=>st.get("lastProjectId:main"))||await idb("settings","readonly",st=>st.get("lastProjectId"));
+    const lastId=await idb("settings","readonly",st=>st.get("lastProjectId:"+currentTeam))||await idb("settings","readonly",st=>st.get("lastProjectId"));
     if(lastId&&await loadProjectById(lastId)){await refreshProjectList();restoreLogin();return;}
   }catch(e){}
   await loadMonitor(project);syncProjectToHeader();renderTracks();updateCloudBanner();
