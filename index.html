@@ -1625,22 +1625,41 @@ function setCloudEnabled(on){
   ["btnUpload","btnCloudRefresh","btnShare","btnCopyLink"]
     .forEach(id=>{$(id).disabled=!on;});
 }
-function googleLogin(){
-  const clientId=applyBuiltInCloudSettings().clientId;
-  if(!(window.google&&google.accounts&&google.accounts.oauth2)){
-    toast("Google 登入元件還沒載入，檢查網路後再試");return;
-  }
-  tokenClient=google.accounts.oauth2.initTokenClient({
-    client_id:clientId,scope:DRIVE_SCOPE,
+const LOGIN_REMEMBER_KEY="fursoundLoginRemembered",LOGIN_HINT_KEY="fursoundLoginHint";
+let tokenRequestMode="manual",tokenRequestResolve=null,tokenRenewTimer=null,restoreLoginStarted=false;
+function loginRemembered(){try{return localStorage.getItem(LOGIN_REMEMBER_KEY)==="1";}catch(e){return false;}}
+function rememberLogin(email){
+  try{localStorage.setItem(LOGIN_REMEMBER_KEY,"1");if(email)localStorage.setItem(LOGIN_HINT_KEY,email);}catch(e){}
+}
+function loginHint(){try{return localStorage.getItem(LOGIN_HINT_KEY)||"";}catch(e){return "";}}
+function scheduleTokenRenew(expiresInSec){
+  if(tokenRenewTimer)clearTimeout(tokenRenewTimer);
+  const sec=parseInt(expiresInSec,10)||3600;
+  const delay=Math.max(60000,(sec-240)*1000); // 到期前 4 分鐘靜默續期
+  tokenRenewTimer=setTimeout(()=>{if(loginRemembered())requestGoogleToken("none","silent");},delay);
+}
+function ensureTokenClient(){
+  if(tokenClient)return true;
+  if(!(window.google&&google.accounts&&google.accounts.oauth2))return false;
+  const cfg={
+    client_id:applyBuiltInCloudSettings().clientId,scope:DRIVE_SCOPE,
     callback:async resp=>{
-      if(resp.error){$("googleStatus").textContent="登入失敗："+resp.error;return;}
+      const resolve=tokenRequestResolve;tokenRequestResolve=null;
+      if(resp.error){
+        if(tokenRequestMode==="manual")$("googleStatus").textContent="登入失敗："+resp.error;
+        else if(!gToken)$("googleStatus").textContent="尚未登入";
+        if(resolve)resolve(false);
+        return;
+      }
       gToken=resp.access_token;
       loggedInEmail="";
       try{
-        const about=await (await driveFetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)")).json();
+        const about=await (await driveFetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)",null,true)).json();
         loggedInEmail=((about.user&&about.user.emailAddress)||"").trim().toLowerCase();
       }catch(e){loggedInEmail="";}
-      if(!gToken)return;
+      if(!gToken){if(resolve)resolve(false);return;}
+      rememberLogin(loggedInEmail); // 記住登入，重新整理後靜默恢復
+      scheduleTokenRenew(resp.expires_in);
       syncIdentityFromLogin();updateIdentityUI();
       $("googleStatus").innerHTML="已登入 <b>●</b> "+(isAdmin()?"管理者":identity.bound?teamLabel(identity.team)+" "+identity.part+" "+identity.name:"未綁定");
       if(identity.bound&&!identity.admin&&identity.team!==currentTeam)await switchTeam(identity.team);
@@ -1649,14 +1668,52 @@ function googleLogin(){
       setCloudEnabled(true);
       scanCloudProjects(); // 登入後自動掃描主團/副團已建立的專案
       processCloudQueue(); // 登入後自動補傳待上傳佇列
+      if(resolve)resolve(true);
+    },
+    error_callback:err=>{
+      const resolve=tokenRequestResolve;tokenRequestResolve=null;
+      if(tokenRequestMode==="manual")toast("登入視窗被關閉或被瀏覽器擋下，請再按一次團員登入");
+      else if(!gToken)$("googleStatus").textContent="尚未登入";
+      if(resolve)resolve(false);
     }
-  });
-  tokenClient.requestAccessToken();
+  };
+  const hint=loginHint();if(hint)cfg.hint=hint;
+  tokenClient=google.accounts.oauth2.initTokenClient(cfg);
+  return true;
 }
-async function driveFetch(url,opts){
+function requestGoogleToken(prompt,mode){
+  return new Promise(resolve=>{
+    if(!ensureTokenClient()){
+      if(mode==="manual")toast("Google 登入元件還沒載入，檢查網路後再試");
+      resolve(false);return;
+    }
+    tokenRequestMode=mode||"manual";
+    tokenRequestResolve=resolve;
+    const opts={};if(prompt!==undefined)opts.prompt=prompt;
+    const hint=loginHint();if(hint&&mode==="silent")opts.hint=hint;
+    try{tokenClient.requestAccessToken(opts);}
+    catch(e){tokenRequestResolve=null;resolve(false);}
+  });
+}
+function googleLogin(){requestGoogleToken("select_account","manual");}
+async function restoreLogin(){
+  if(restoreLoginStarted||gToken||!loginRemembered())return;
+  restoreLoginStarted=true;
+  $("googleStatus").textContent="恢復登入中…";
+  for(let i=0;i<50&&!(window.google&&google.accounts&&google.accounts.oauth2);i++)
+    await new Promise(r=>setTimeout(r,200)); // 等 GIS 元件載入（最多約 10 秒）
+  if(gToken)return;
+  const ok=await requestGoogleToken("none","silent"); // 靜默續期，不跳視窗
+  if(!ok&&!gToken)$("googleStatus").textContent="尚未登入";
+}
+async function driveFetch(url,opts,retried){
   opts=opts||{};opts.headers=Object.assign({Authorization:"Bearer "+gToken},opts.headers||{});
   const r=await fetch(url,opts);
-  if(r.status===401){gToken=null;loggedInEmail="";syncIdentityFromLogin();updateIdentityUI();if(project)renderTracks();setCloudEnabled(false);$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");}
+  if(r.status===401){
+    if(!retried&&loginRemembered()&&await requestGoogleToken("none","silent"))
+      return driveFetch(url,opts,true); // token 過期先靜默續期再重試一次
+    gToken=null;loggedInEmail="";syncIdentityFromLogin();updateIdentityUI();if(project)renderTracks();setCloudEnabled(false);$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");
+  }
   if(!r.ok)throw new Error("Drive API "+r.status+"："+(await r.text()).slice(0,200));
   return r;
 }
@@ -2505,10 +2562,11 @@ async function init(){
     if(savedGain!==undefined&&savedGain!==null)setMicGainDb(savedGain,false);
     applyBuiltInCloudSettings();
     const lastId=await idb("settings","readonly",st=>st.get("lastProjectId:main"))||await idb("settings","readonly",st=>st.get("lastProjectId"));
-    if(lastId&&await loadProjectById(lastId)){await refreshProjectList();return;}
+    if(lastId&&await loadProjectById(lastId)){await refreshProjectList();restoreLogin();return;}
   }catch(e){}
   await loadMonitor(project);syncProjectToHeader();renderTracks();updateCloudBanner();
   await saveProject(false);
+  restoreLogin();
 }
 init();
 if(window.matchMedia("(max-width:640px)").matches){const a=$("advTransport");if(a)a.removeAttribute("open");}
