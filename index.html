@@ -922,8 +922,17 @@ async function openMic(){
     sampleRate:{ideal:48000},
     ...(deviceId?{deviceId:{exact:deviceId}}:{})
   }};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast("錄音失敗：此瀏覽器不支援麥克風，請用 Chrome／Safari 開啟");return false;}
+  try{await audioCtx.resume();}catch(e){}
+  let stream;
   try{
-    const stream=await navigator.mediaDevices.getUserMedia(constraints);
+    try{stream=await navigator.mediaDevices.getUserMedia(constraints);}
+    catch(e1){
+      // 約束不合（取樣率/裝置）時退回最寬鬆設定再試一次
+      if(e1.name==="OverconstrainedError"||e1.name==="NotFoundError"||e1.name==="NotReadableError"){
+        stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      }else throw e1;
+    }
     if(micStream)micStream.getTracks().forEach(t=>t.stop());
     micStream=stream;
     if(micSource)try{micSource.disconnect();}catch(e){}
@@ -949,8 +958,9 @@ async function openMic(){
     startLevelMeter();
     return true;
   }catch(e){
-    $("micStatus").innerHTML="<span class='warn'>麥克風開啟失敗："+e.name+"</span> 請確認已允許瀏覽器使用麥克風，且不是在 App 內建瀏覽器裡開啟。";
-    toast("麥克風開啟失敗，請檢查授權");
+    const why=e.name==="NotAllowedError"?"麥克風權限被拒絕，請在瀏覽器設定允許麥克風":e.name==="NotFoundError"?"找不到麥克風裝置":e.name==="NotReadableError"?"麥克風被其他程式占用":"麥克風開啟失敗";
+    $("micStatus").innerHTML="<span class='warn'>"+why+"（"+e.name+"："+(e.message||"")+"）</span>";
+    toast("錄音失敗："+why+"（"+e.name+"）");
     return false;
   }
 }
@@ -1126,7 +1136,8 @@ function finishRecorder(){
     let peak=0;for(let i=0;i<samples.length;i+=Math.max(1,Math.floor(samples.length/20000)))peak=Math.max(peak,Math.abs(samples[i]));
     pendingTake={trackId:track.id,blob,mime:"audio/wav",duration:samples.length/48000,peak,source:"錄音"};
     renderTracks();renderPending();
-    toast("錄音完成，已暫存。試聽後按「提交新版」才會取代目前版本，舊版保留在雲端。"+note);
+    const pb=$("pendingArea");if(pb&&pb.firstChild)pb.scrollIntoView({behavior:"smooth",block:"center"});
+    toast(peak<0.01?"錄音完成但幾乎沒聲音（峰值很低），檢查麥克風後可重新錄製，或試聽確認再提交。":"錄音完成，已暫存。按上方「提交新版」才會存進音軌並上傳雲端。"+note);
   })();
   return rec.done;
 }
@@ -1140,10 +1151,12 @@ async function startRecording(track){
       "這不是你的音軌，你只能錄 "+teamLabel(identity.team)+" "+identity.part+" "+identity.name+" 那一軌。");return;}
   if(uiMode!=="record"){setMode("record");}
   if(pendingTake&&pendingTake.trackId===track.id)pendingTake=null;
-  if(!micStream){const ok=await openMic();if(!ok)return;}
-  await ensureRecWorklet();
-  armedId=track.id;renderTracks();
-  await startPlayback({recordTrackId:track.id});
+  try{
+    if(!micStream||!micStream.getAudioTracks().some(t=>t.readyState==="live")){const ok=await openMic();if(!ok)return;}
+    await ensureRecWorklet();
+    armedId=track.id;renderTracks();
+    await startPlayback({recordTrackId:track.id});
+  }catch(e){toast("錄音失敗："+(e.name?e.name+" ":"")+(e.message||e));}
 }
 
 /* ================= track rendering ================= */
@@ -1162,7 +1175,7 @@ function renderTracks(){
       '<span class="tdur">'+String(idx+1).padStart(2,"0")+'</span>'+
       '<input class="tname" value="'+esc(t.name)+'" aria-label="音軌名稱" maxlength="24">'+
       '<input class="tpart" value="'+esc(t.part)+'" list="partList" aria-label="聲部" maxlength="6">'+
-      '<span class="tdur">'+(t.hasAudio?(fmtTime(t.duration)+(t.blob?" · "+fmtSize(t.blob.size):"")+(t.fileName?" · "+esc(t.fileName)+"."+extForMime(t.mime):"")):"未錄音")+'</span>'+
+      '<span class="tdur">'+((pendingTake&&pendingTake.trackId===t.id)?"暫存待提交":t.hasAudio?(fmtTime(t.duration)+(t.blob?" · "+fmtSize(t.blob.size):"")+(t.fileName?" · "+esc(t.fileName)+"."+extForMime(t.mime):"")):"未錄音")+'</span>'+
       (t.type==="reference"?'<span class="refBadge">參考音軌</span>':"")+
       (isOwnTrack(t)?'<span class="ownBadge">我的音軌</span>':"")+
       (t.hasAudio?cloudChipHtml(t):'<span class="cpLocal">尚未錄音</span>')+
