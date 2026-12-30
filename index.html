@@ -1166,7 +1166,7 @@ function renderTracks(){
       (isOwnTrack(t)?'<span class="ownBadge">我的音軌</span>':"")+
       (t.hasAudio?cloudChipHtml(t):'<span class="cpLocal">尚未錄音</span>')+
       '<span class="spacer"></span>'+
-      (uiMode==="record"&&t.type!=="reference"?'<button class="chip recBtn '+((playback&&playback.recTrackId===t.id)?"on-r":"")+'" data-act="rec" title="錄這一軌">'+ICONS.rec+((playback&&playback.recTrackId===t.id)?"停止錄音":"錄音")+'</button>':"")+
+      (t.type!=="reference"?'<button class="chip recBtn '+((playback&&playback.recTrackId===t.id)?"on-r":"")+'" data-act="rec" title="錄這一軌">'+ICONS.rec+((playback&&playback.recTrackId===t.id)?"停止錄音":"錄音")+'</button>':"")+
       '<button class="chip '+(t.muted?"on-m":"")+'" data-act="mute" title="靜音（個人監聽）">'+ICONS.mute+'M 靜音</button>'+
       '<button class="chip '+(t.solo?"on-s":"")+'" data-act="solo" title="獨奏（個人監聽）">'+ICONS.solo+'S 獨奏</button>'+
       '<input type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac" hidden data-role="file">'+
@@ -1206,7 +1206,7 @@ function bindTrack(el,t){
   el.querySelectorAll("[data-act]").forEach(btn=>{
     btn.addEventListener("click",async()=>{
       const act=btn.dataset.act;
-      if(act==="rec"){if(playback&&playback.recording)stopAll();else startRecording(t);}
+      if(act==="rec"){if(playback&&playback.recording)stopAll();else{if(uiMode!=="record")setMode("record");startRecording(t);}}
       else if(act==="mute"){t.muted=!t.muted;btn.classList.toggle("on-m",t.muted);applyLiveMix();persistMonitor();drawArrangement(seekSec);}
       else if(act==="solo"){t.solo=!t.solo;btn.classList.toggle("on-s",t.solo);el.classList.toggle("soloed",t.solo);applyLiveMix();persistMonitor();drawArrangement(seekSec);}
       else if(act==="upload"){
