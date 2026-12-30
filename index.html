@@ -1534,17 +1534,17 @@ async function drawArrangement(playheadSec){
   c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);c.style.width=W+"px";c.style.height=H+"px";
   const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle="#0a1416";ctx.fillRect(0,0,W,H);
-  const secPerBeat=60/(project.bpm||96),bpb=project.beatsPerBar||4;
   ctx.font="11px Archivo,sans-serif";ctx.textBaseline="top";
-  let bar=1;
-  for(let sec=0;sec<=dur+0.001;sec+=secPerBeat){
-    const x=labelW+sec*pxPerSec,isBar=Math.round(sec/secPerBeat)%bpb===0;
-    ctx.strokeStyle=isBar?"rgba(242,247,246,.5)":"rgba(157,184,180,.22)";
-    ctx.beginPath();ctx.moveTo(x,isBar?16:rulerH-8);ctx.lineTo(x,H);ctx.stroke();
-    if(isBar){if(secPerBeat*bpb*pxPerSec>=26){ctx.fillStyle="#c3d8d4";ctx.fillText(String(bar),x+3,3);}bar++;}
+  // 深色背景，只畫整分鐘格線與刻度，避免密集線條變成淺灰一片
+  ctx.fillStyle="#0a1416";ctx.fillRect(labelW,rulerH,W-labelW,H-rulerH);
+  for(let sec=0;sec<=dur+0.001;sec+=60){
+    const x=labelW+sec*pxPerSec;
+    ctx.strokeStyle="rgba(157,184,180,.28)";
+    ctx.beginPath();ctx.moveTo(x,rulerH-8);ctx.lineTo(x,H);ctx.stroke();
+    ctx.fillStyle="rgba(195,216,212,.9)";
+    const label=Math.floor(sec/60)+":00";
+    ctx.fillText(label,Math.min(x+3,W-34),rulerH-14);
   }
-  ctx.fillStyle="rgba(195,216,212,.85)";
-  for(let sec=0;sec<=dur;sec+=Math.max(1,Math.round(dur/6)))ctx.fillText(fmtTime(sec),Math.min(labelW+sec*pxPerSec+3,wrapW-42),rulerH-14);
   for(let i=0;i<project.tracks.length;i++){
     const t=project.tracks[i],y=rulerH+i*laneH;
     const pend=(pendingTake&&pendingTake.trackId===t.id)?pendingTake:null;
