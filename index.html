@@ -545,7 +545,7 @@ details.panel>summary{font-size:18px;padding:14px 0;border-top:1px solid #22383d
     <button type="button" class="syncPill" id="syncPill" title="同步狀態"><i></i><span id="syncPillText">未連線</span></button>
     <button type="button" class="iconBtn" id="btnAccount" aria-label="帳號選單" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
-  <details class="panel" id="helpPanel" open>
+  <details class="panel" id="helpPanel">
     <summary>使用說明</summary>
     <ol>
       <li>戴耳機，登入 Google，身分依信箱自動辨識。</li>
@@ -3001,7 +3001,7 @@ function saveUiPref(k,v){try{const p=loadUiPrefs();p[k]=v;localStorage.setItem(U
 function applyUiPrefs(){
   const p=loadUiPrefs();
   const map={helpOpen:"helpPanel",projectOpen:"projectPanel",mixerOpen:"mixerPanel",micOpen:"micPanel",advOpen:"advTransport"};
-  for(const k in map){const el=$(map[k]);if(el&&typeof p[k]==="boolean")el.open=p[k];}
+  for(const k in map){const el=$(map[k]);if(el&&typeof p[k]==="boolean")el.open=(k==="helpOpen"?false:p[k]);}
   uiPrefsLoaded=true;
 }
 function bindUiPrefs(){
@@ -3191,7 +3191,7 @@ async function init(){
     const savedNorm=await idb("settings","readonly",st=>st.get("normalizeOn"));
     if(savedNorm!==undefined&&savedNorm!==null)normalizeOn=!!savedNorm;
     const helpOpen=await idb("settings","readonly",st=>st.get("helpOpen"));
-    if(helpOpen!==undefined&&helpOpen!==null)$("helpPanel").open=!!helpOpen;
+    $("helpPanel").open=false; // 使用說明預設收合一列，點開展開
     buildIdentityOptions();updateIdentityUI();
     $("masterVol").value=String(masterVol);$("masterVolVal").textContent=Math.round(masterVol*100)+"%";
     $("normalizeOn").checked=normalizeOn;
