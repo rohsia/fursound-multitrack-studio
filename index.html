@@ -536,6 +536,27 @@ details.panel>summary{font-size:18px;padding:14px 0;border-top:1px solid #22383d
 .progress i{background:#19d3c5!important}
 @media(max-width:560px){.wrap{margin:0 0 120px!important;border-radius:0 0 28px 28px;padding:22px 18px 26px!important}.tname{width:82px}.iconChip{width:38px}}
 
+/* ===== 修復：專案選單高度、播放列不重疊、說明預設收合 ===== */
+.songRow{min-width:0}
+.songField{display:block!important;flex:1 1 auto!important;min-width:0!important}
+.songField select,#projList{display:block;width:100%!important;height:52px!important;min-height:52px!important;max-height:52px!important;flex:none!important;padding:0 40px 0 18px!important;line-height:50px!important}
+.identityBox{flex:0 0 auto}
+.transport .trow{gap:8px!important}
+.transport .spacer{flex:1 1 auto;min-width:0}
+.clock{flex:0 0 auto!important;min-width:0!important;padding:0!important;white-space:nowrap}
+#clock{white-space:nowrap}
+.countflash{min-width:0!important;flex:0 0 auto}
+.countflash:empty{display:none!important}
+.stopBtn{flex:0 0 44px}
+.volBtn{flex:0 0 auto!important;white-space:nowrap;padding:8px 2px!important}
+#btnSettings{flex:0 0 44px;width:44px;padding:0!important}
+@media(max-width:560px){
+  .transport{padding:12px 14px!important}
+  .transport .trow{gap:6px!important}
+  #btnPlay{width:56px;height:56px;flex-basis:56px}
+  .clock{font-size:19px}
+  .volBtn{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -556,6 +577,7 @@ details.panel>summary{font-size:18px;padding:14px 0;border-top:1px solid #22383d
       <li>雲端專案登入後自動掃描，點「下載開啟」接力。</li>
     </ol>
   </details>
+  <script>document.getElementById("helpPanel").open=false;</script>
 
   <div class="teamTabs" role="tablist" aria-label="主團副團切換">
     <button type="button" class="teamTab main active" id="tabMain" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l2.2 4.8L19.5 9l-3.8 3.6.9 5.2L12 15.3l-4.6 2.5.9-5.2L4.5 9l5.3-1.2z"/></svg><span>主團</span></button>
@@ -3001,7 +3023,7 @@ function saveUiPref(k,v){try{const p=loadUiPrefs();p[k]=v;localStorage.setItem(U
 function applyUiPrefs(){
   const p=loadUiPrefs();
   const map={helpOpen:"helpPanel",projectOpen:"projectPanel",mixerOpen:"mixerPanel",micOpen:"micPanel",advOpen:"advTransport"};
-  for(const k in map){const el=$(map[k]);if(el&&typeof p[k]==="boolean")el.open=(k==="helpOpen"?false:p[k]);}
+  for(const k in map){const el=$(map[k]);if(el)el.open=(k==="helpOpen"?false:(typeof p[k]==="boolean"?p[k]:el.open));}
   uiPrefsLoaded=true;
 }
 function bindUiPrefs(){
