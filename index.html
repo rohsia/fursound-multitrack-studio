@@ -97,6 +97,7 @@ select.txt{max-width:100%}
 .cloudRetryBtn{display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:10px;background:var(--coral);color:#fff;font-size:16px;font-weight:900;cursor:pointer}
 .cloudRetryBtn:active{filter:brightness(.9)}
 .cloudRetryBtn:disabled{opacity:.55;cursor:default}
+.cloudErr{display:block;font-size:13px;font-weight:700;margin-top:6px;word-break:break-word;opacity:.92}
 .wavewrap{position:relative;margin:8px 0 4px;background:#0a1416;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:pan-y;cursor:ew-resize}
 .wavewrap canvas{display:block;width:100%;height:56px}
 .waveempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12.5px;pointer-events:none;padding:0 10px;text-align:center}
@@ -2179,13 +2180,19 @@ async function restoreLogin(){
 }
 async function driveFetch(url,opts,retried){
   opts=opts||{};opts.headers=Object.assign({Authorization:"Bearer "+gToken},opts.headers||{});
-  const r=await fetch(url,opts);
+  if(!opts.signal&&window.AbortSignal&&AbortSignal.timeout&&!String(url).includes("/upload/"))opts.signal=AbortSignal.timeout(30000);
+  let r;
+  try{r=await fetch(url,opts);}catch(e){throw new Error(e&&e.name==="TimeoutError"?"連線 Google 雲端逾時，檢查網路後重試":"連線 Google 雲端失敗："+(e.message||e));}
   if(r.status===401){
     if(!retried&&loginRemembered()&&await requestGoogleToken("none","silent"))
       return driveFetch(url,opts,true); // token 過期先靜默續期再重試一次
     gToken=null;loggedInEmail="";syncIdentityFromLogin();updateIdentityUI();if(project)renderTracks();setCloudEnabled(false);$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");
   }
-  if(!r.ok)throw new Error("Drive API "+r.status+"："+(await r.text()).slice(0,200));
+  if(!r.ok){
+    let detail="";try{const j=await r.json();detail=(j.error&&j.error.message)||"";const reason=j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason;if(reason)detail+="（"+reason+"）";}catch(e){}
+    const hint=r.status===403?"。此帳號可能沒有樂團資料夾編輯權限，請管理者把資料夾分享為編輯者":r.status===404?"。找不到樂團資料夾，此帳號可能尚未被分享，請管理者分享資料夾":r.status===429?"。Google 暫時限流，稍後重試":"";
+    throw new Error("Drive API "+r.status+(detail?"："+detail:"")+hint);
+  }
   return r;
 }
 async function driveList(q){
@@ -2328,7 +2335,8 @@ function updateCloudBanner(){
   else if(failed.length)msg+="。錄音已先存本機，按下方按鈕重新上傳。";
   else msg+="。正在自動上傳到樂團共用資料夾…";
   const retryable=cloudQueue.filter(it=>it.state!=="uploading").length;
-  el.innerHTML=esc(msg)+(retryable?'<button type="button" class="cloudRetryBtn" onclick="retryCloudUploads()">重試上傳（'+retryable+' 項）</button>':'');
+  const errHtml=failed.map(it=>'<span class="cloudErr">✕ '+esc(it.kind==="project"?"專案設定（"+(it.projectName||"")+"）":("音軌「"+(it.trackName||"")+"」"))+"："+esc(it.error||"未知錯誤")+"</span>").join("");
+  el.innerHTML=esc(msg)+errHtml+(retryable?'<button type="button" class="cloudRetryBtn" onclick="retryCloudUploads()">重試上傳（'+retryable+' 項）</button>':'');
   updateSyncPill(failed.length?"err":"busy",failed.length?"同步失敗，待重試":(uploading.length?"同步中":"待上傳 "+cloudQueue.length+" 項"));
 }
 async function loadProjectForQueue(item){
@@ -2350,6 +2358,7 @@ async function persistQueueProject(p){
   await idb("projects","readwrite",st=>st.put(projectMeta(p)));
   if(project&&project.id===p.id&&p!==project){
     // 把雲端狀態同步回畫面上的專案
+    project.cloudBaseMs=Math.max(project.cloudBaseMs||0,p.cloudBaseMs||0);
     for(const t of p.tracks){const live=trackById(t.id);if(live){live.cloudState=t.cloudState;live.cloudError=t.cloudError;live.fileName=t.fileName;live.fileDate=t.fileDate;live.fileVersion=t.fileVersion;live.versionHistory=t.versionHistory;}}
   }
 }
@@ -2382,26 +2391,30 @@ async function uploadTrackToCloud(p,t){
 async function uploadProjectJsonToCloud(p,force){
   const {projFolderId}=await ensureCloudFolders(p);
   const {files,meta}=await projectFiles(p);
+  let uploadMeta=meta;
   if(!force){
     const existing=await driveList("name='project.json' and '"+projFolderId+"' in parents and trashed=false");
     if(existing.length){
-      let same=false;
-      try{
-        const cloudMeta=await (await driveFetch("https://www.googleapis.com/drive/v3/files/"+existing[0].id+"?alt=media")).json();
-        const canon=m=>JSON.stringify({project:{name:m.project.name,team:m.project.team,bpm:m.project.bpm,beatsPerBar:m.project.beatsPerBar,countInBars:m.project.countInBars??1},
-          tracks:(m.tracks||[]).map(t=>({name:t.name,part:t.part,type:t.type||"vocal",offsetMs:t.offsetMs,file:t.file||""}))});
-        same=canon(cloudMeta)===canon(meta);
-      }catch(e){}
+      const cloudMeta=await (await driveFetch("https://www.googleapis.com/drive/v3/files/"+existing[0].id+"?alt=media")).json();
+      const canon=m=>JSON.stringify({project:{name:m.project.name,team:m.project.team,bpm:m.project.bpm,beatsPerBar:m.project.beatsPerBar,countInBars:m.project.countInBars??1},
+        tracks:(m.tracks||[]).map(t=>({name:t.name,part:t.part,type:t.type||"vocal",offsetMs:t.offsetMs,file:t.file||""}))});
+      const same=canon(cloudMeta)===canon(meta);
       const decision=cloudConflictDecision(p.cloudBaseMs||0,driveTimeMs(existing[0]),same);
       if(decision==="conflict"){
-        const err=new Error("雲端 project.json 已被其他團員更新（"+fmtCloudTime(driveTimeMs(existing[0]))+"），為避免互相覆蓋已暫停專案設定同步。請先掃描雲端專案並合併開啟，再重新同步；你的音軌檔案上傳不受影響。");
-        err.code="CLOUD_CONFLICT";throw err;
+        // 自動合併：本機有錄音的軌用本機新版，本機沒錄的保留雲端別人的版本，不再永久卡住
+        uploadMeta=JSON.parse(JSON.stringify(meta));
+        for(const ct of (cloudMeta.tracks||[])){
+          const lt=uploadMeta.tracks.find(t=>t.name===ct.name&&t.part===ct.part);
+          if(!lt){uploadMeta.tracks.push(ct);continue;}
+          if(!lt.file&&ct.file){lt.file=ct.file;lt.fileName=ct.fileName||"";lt.fileDate=ct.fileDate||"";lt.fileVersion=ct.fileVersion||0;lt.versionHistory=ct.versionHistory||{};lt.duration=ct.duration;lt.mime=ct.mime;lt.peak=ct.peak||0;}
+        }
+        uploadMeta.project.revision=Date.now();
       }
       if(decision==="same"){p.cloudBaseMs=driveTimeMs(existing[0]);await persistQueueProject(p);return;}
     }
   }
-  const pj=files.find(f=>f.name==="project.json");
-  const uploaded=await driveUpload("project.json",pj.blob,projFolderId);
+  const pjBlob=new Blob([JSON.stringify(uploadMeta,null,2)],{type:"application/json"});
+  const uploaded=await driveUpload("project.json",pjBlob,projFolderId);
   try{
     const after=await driveList("name='project.json' and '"+projFolderId+"' in parents and trashed=false");
     if(after.length)p.cloudBaseMs=driveTimeMs(after[0]);
