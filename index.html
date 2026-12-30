@@ -371,12 +371,6 @@ body{font-size:16px}
     <div class="cloudProjects" id="cloudProjectList" aria-live="polite">
       <div class="cloudEmpty">登入後自動掃描雲端專案。</div>
     </div>
-    <div class="row" style="margin-top:8px">
-      <input class="txt grow" id="shareEmail" type="email" placeholder="團員 Google 信箱" aria-label="分享對象信箱">
-      <select class="txt" id="shareRole" aria-label="分享權限"><option value="writer">可編輯</option><option value="reader">只能看</option></select>
-      <button class="btn" id="btnShare" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.8 7.2M8.2 13.2l7.6 3.6"/></svg>分享</button>
-      <button class="btn" id="btnCopyLink" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 6 6L12.5 17.5"/></svg>複製分享連結</button>
-    </div>
     <div class="cloudBanner" id="cloudBanner" role="alert"></div>
     <p class="hint" id="cloudStatus">不要兩人同時改同一首歌。</p>
   </section>
@@ -1607,7 +1601,7 @@ async function mixdown(){
 }
 
 /* ================= Google Drive ================= */
-let gToken=null,tokenClient=null,lastCloudFolderId=null,lastCloudLink="";
+let gToken=null,tokenClient=null;
 const DRIVE_SCOPE="https://www.googleapis.com/auth/drive";
 const DEFAULT_GOOGLE_CLIENT_ID="794584086011-s2m3k71mn3o67jf4am22iihmmo647hp3.apps.googleusercontent.com";
 const DEFAULT_BAND_FOLDER="https://drive.google.com/drive/folders/1v_FN5iZvdcbYyNjE3rMepEWr-5Skn8xr";
@@ -1622,7 +1616,7 @@ function bandFolderId(){
   return /^[A-Za-z0-9_-]{10,}$/.test(v)?v:"";
 }
 function setCloudEnabled(on){
-  ["btnUpload","btnCloudRefresh","btnShare","btnCopyLink"]
+  ["btnUpload","btnCloudRefresh"]
     .forEach(id=>{$(id).disabled=!on;});
 }
 const LOGIN_REMEMBER_KEY="fursoundLoginRemembered",LOGIN_HINT_KEY="fursoundLoginHint";
@@ -1879,7 +1873,6 @@ async function ensureCloudFolders(p){
   const teamFolderId=await findOrCreateFolder(teamLabel(p.team),rootId);
   const projFolderId=await findOrCreateFolder(safeName(p.name),teamFolderId);
   const tracksFolderId=await findOrCreateFolder("tracks",projFolderId);
-  lastCloudFolderId=projFolderId;
   return {projFolderId,tracksFolderId};
 }
 async function uploadTrackToCloud(p,t){
@@ -1927,10 +1920,6 @@ async function uploadProjectJsonToCloud(p,force){
     const after=await driveList("name='project.json' and '"+projFolderId+"' in parents and trashed=false");
     if(after.length)p.cloudBaseMs=driveTimeMs(after[0]);
     await persistQueueProject(p);
-  }catch(e){}
-  try{
-    const r=await driveFetch("https://www.googleapis.com/drive/v3/files/"+projFolderId+"?fields=id,webViewLink");
-    lastCloudLink=(await r.json()).webViewLink||lastCloudLink;
   }catch(e){}
 }
 async function processCloudQueue(){
@@ -2303,8 +2292,6 @@ async function openCloudProject(folderId){
       projectNameOverride:choice==="copy"?entry.name+"（雲端）":undefined,
       transformProject:transformProject
     });
-    lastCloudFolderId=entry.folderId;
-    lastCloudLink=entry.webViewLink||lastCloudLink;
     for(const tid of mergedPendingIds){
       const t=trackById(tid);
       if(t&&t.hasAudio)queueTrackUpload(project,t); // 合併進來的本機錄音自動上傳回雲端
@@ -2324,18 +2311,6 @@ async function openCloudProject(folderId){
   }finally{setCloudBusy(false);renderCloudProjects();}
 }
 
-async function shareFolder(){
-  const email=$("shareEmail").value.trim();
-  if(!lastCloudFolderId){toast("先上傳或下載一個專案，才能分享它的資料夾");return;}
-  if(!email){toast("填團員的 Google 信箱");return;}
-  try{
-    await driveFetch("https://www.googleapis.com/drive/v3/files/"+lastCloudFolderId+"/permissions",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({type:"user",role:$("shareRole").value,emailAddress:email})});
-    toast("已分享給 "+email);
-    $("cloudStatus").textContent="已分享給 "+email+"，對方登入本頁後即可在雲端清單下載（需先把他的信箱加進 OAuth 測試使用者）。";
-  }catch(e){$("cloudStatus").textContent="分享失敗："+e.message;}
-}
 
 /* ================= team switch ================= */
 function updateTeamTabs(){
@@ -2527,12 +2502,6 @@ function bindEvents(){
   document.querySelectorAll("[data-cloud-choice]").forEach(b=>
     b.addEventListener("click",()=>closeCloudModal(b.dataset.cloudChoice)));
   $("cloudOpenModal").addEventListener("click",e=>{if(e.target===$("cloudOpenModal"))closeCloudModal("cancel");});
-  $("btnShare").addEventListener("click",shareFolder);
-  $("btnCopyLink").addEventListener("click",async()=>{
-    if(!lastCloudLink){toast("先上傳專案，才有分享連結");return;}
-    try{await navigator.clipboard.writeText(lastCloudLink);toast("分享連結已複製");}
-    catch(e){toast("複製失敗，連結："+lastCloudLink);}
-  });
   window.addEventListener("resize",()=>{drawRuler(seekSec);drawArrangement(seekSec);});
   window.addEventListener("online",()=>processCloudQueue());
 }
