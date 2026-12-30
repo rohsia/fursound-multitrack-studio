@@ -278,6 +278,24 @@ body{font-size:16px}
  .clock{flex:1 1 110px;order:0;font-size:28px}
  .tbtn{flex:1 1 28%}
 }
+
+/* ===== 防左右滑動 + 時間軸填滿 ===== */
+html,body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none}
+body{touch-action:pan-y}
+.wrap{width:100%;max-width:min(1080px,100%)}
+.panel,.track,.transport,.timeline,.arrWrap,.cloudProj,.modalCard{max-width:100%;min-width:0}
+.row>*,.thead>*,.tctl>*,.teamTabs>*{min-width:0}
+input,select,button{max-width:100%}
+canvas,img,video{max-width:100%}
+#arrangement{max-width:none}
+.arrWrap{overflow-x:hidden;overscroll-behavior-x:contain}
+#arrangement{touch-action:pan-y;max-width:100%}
+.cloudProjects{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+.gainCtl{flex:1 1 min(320px,100%)}
+.teamTab{min-width:0}
+.teamTab span{min-width:0;overflow-wrap:anywhere}
+.hero h1,.tdur,.status,.cpName{overflow-wrap:anywhere}
+.meter{min-width:0}
 </style>
 </head>
 <body>
@@ -422,7 +440,7 @@ body{font-size:16px}
   <section class="panel" id="arrPanel">
     <h2>時序面板<span class="en">ARRANGEMENT</span></h2>
     <p class="sub">點波形定位播放位置。</p>
-    <div class="row"><label class="field">時間軸縮放 <input type="range" id="arrZoom" min="18" max="160" step="2" value="52" aria-label="時間軸縮放"></label>
+    <div class="row"><span class="status">整首一次看完</span>
     <span class="status" id="seekStatus">0:00.0</span></div>
     <div class="arrWrap" id="arrWrap"><div class="arrInner" id="arrInner"><canvas id="arrangement" aria-label="全音軌波形時間軸"></canvas></div></div>
     <canvas id="ruler" hidden></canvas>
@@ -623,6 +641,19 @@ function projectDuration(){
   let d=0;for(const t of project.tracks)if(t.hasAudio)d=Math.max(d,t.duration+t.offsetMs/1000);
   if(pendingTake){const pt=trackById(pendingTake.trackId);if(pt)d=Math.max(d,pendingTake.duration+pt.offsetMs/1000);}
   return d;
+}
+function timelineDuration(pxPerSec){
+  // 依最長音軌（含已解碼 buffer / 波形快取 / 暫存）顯示；空專案至少 16 小節並填滿面板寬度，不再只有約 4 秒
+  let d=projectDuration();
+  try{for(const t of project.tracks){
+    const buf=bufferCache.get(t.id);if(buf)d=Math.max(d,buf.duration+(t.offsetMs||0)/1000);
+    const pk=(typeof peakCache!=="undefined")?peakCache.get(t.id):null;if(pk)d=Math.max(d,pk.duration+(t.offsetMs||0)/1000);
+  }}catch(e){}
+  const secPerBeat=60/((project&&project.bpm)||96),bpb=(project&&project.beatsPerBar)||4;
+  const minBars=secPerBeat*bpb*16;
+  let fill=0;const wrap=$("arrWrap");
+  if(wrap&&pxPerSec)fill=Math.max(0,(wrap.clientWidth-104)/pxPerSec);
+  return Math.max(d+(d>0?2:0),minBars,fill,seekSec||0);
 }
 function anySolo(){return project.tracks.some(t=>t.solo);}
 function audible(t){return anySolo()?t.solo:!t.muted;}
@@ -1376,7 +1407,7 @@ function drawRuler(playheadSec){
   if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr;}
   const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);
-  const dur=Math.max(projectDuration(),(60/(project?project.bpm:96))*8,4);
+  const dur=timelineDuration(52);
   const secPerBeat=60/(project?project.bpm:96),bpb=project?project.beatsPerBar:4;
   ctx.font="10px Archivo,sans-serif";ctx.textBaseline="top";
   let bar=1;
@@ -1488,21 +1519,23 @@ async function trackPeaks(t){
   const N=1200,data=buf.getChannelData(0),peaks=new Float32Array(N);
   const step=Math.max(1,Math.floor(data.length/N));
   for(let i=0;i<N;i++){let pk=0;const st=i*step;for(let j=0;j<step;j+=Math.max(1,step>>4))pk=Math.max(pk,Math.abs(data[st+j]||0));peaks[i]=pk;}
-  const out={peaks,duration:buf.duration};peakCache.set(t.id,out);return out;
+  const out={peaks,duration:buf.duration};peakCache.set(t.id,out);if(buf.duration>(t.duration||0))t.duration=buf.duration;return out;
 }
-let arrDrawToken=0,lastArrHead=-99,lastArrAt=0;
+let arrDrawToken=0,lastArrHead=-99,lastArrAt=0,arrPxPerSec=52;
 async function drawArrangement(playheadSec){
   const c=$("arrangement");if(!c||!project)return;
   const nowMs=performance.now();
   if(playback&&Math.abs((playheadSec||0)-lastArrHead)<0.08&&nowMs-lastArrAt<120)return;
   lastArrHead=playheadSec||0;lastArrAt=nowMs;
   const token=++arrDrawToken;
-  const pxPerSec=parseFloat(($("arrZoom")||{}).value)||52;
   const labelW=104,laneH=42,rulerH=34;
-  const dur=Math.max(projectDuration(),(60/(project.bpm||96))*8,4);
+  const dur=timelineDuration(0);
+  const wrapW=(($("arrWrap")||{}).clientWidth)||900;
+  const pxPerSec=Math.max(0.5,(wrapW-labelW-4)/dur); // 整首塞進面板寬度，一次看完不用捲
+  arrPxPerSec=pxPerSec;
   const W=Math.ceil(labelW+dur*pxPerSec),H=rulerH+project.tracks.length*laneH;
-  const dpr=window.devicePixelRatio||1;
-  c.width=W*dpr;c.height=H*dpr;c.style.width=W+"px";c.style.height=H+"px";
+  const dpr=Math.min(window.devicePixelRatio||1,Math.max(1,14000/W));
+  c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);c.style.width=W+"px";c.style.height=H+"px";
   const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle="#0a1416";ctx.fillRect(0,0,W,H);
   const secPerBeat=60/(project.bpm||96),bpb=project.beatsPerBar||4;
@@ -1512,10 +1545,10 @@ async function drawArrangement(playheadSec){
     const x=labelW+sec*pxPerSec,isBar=Math.round(sec/secPerBeat)%bpb===0;
     ctx.strokeStyle=isBar?"rgba(242,247,246,.5)":"rgba(157,184,180,.22)";
     ctx.beginPath();ctx.moveTo(x,isBar?16:rulerH-8);ctx.lineTo(x,H);ctx.stroke();
-    if(isBar){ctx.fillStyle="#c3d8d4";ctx.fillText(String(bar),x+3,3);bar++;}
+    if(isBar){if(secPerBeat*bpb*pxPerSec>=26){ctx.fillStyle="#c3d8d4";ctx.fillText(String(bar),x+3,3);}bar++;}
   }
   ctx.fillStyle="rgba(195,216,212,.85)";
-  for(let sec=0;sec<=dur;sec+=Math.max(1,Math.round(dur/10)))ctx.fillText(fmtTime(sec),labelW+sec*pxPerSec+3,rulerH-14);
+  for(let sec=0;sec<=dur;sec+=Math.max(1,Math.round(dur/6)))ctx.fillText(fmtTime(sec),Math.min(labelW+sec*pxPerSec+3,wrapW-42),rulerH-14);
   for(let i=0;i<project.tracks.length;i++){
     const t=project.tracks[i],y=rulerH+i*laneH;
     const pend=(pendingTake&&pendingTake.trackId===t.id)?pendingTake:null;
@@ -1562,13 +1595,13 @@ async function drawArrangement(playheadSec){
   const px=labelW+Math.max(0,playheadSec||0)*pxPerSec;
   ctx.strokeStyle="#ff5a4e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();ctx.lineWidth=1;
   ctx.fillStyle="#ff5a4e";ctx.beginPath();ctx.moveTo(px-6,0);ctx.lineTo(px+6,0);ctx.lineTo(px,10);ctx.fill();
+  if(projectDuration()>dur+0.1&&token===arrDrawToken)requestAnimationFrame(()=>drawArrangement(playheadSec));
   const ss=$("seekStatus");if(ss)ss.textContent="播放位置 "+fmtTime(playheadSec||0)+"（點波形區定位，拖曳可移動）";
 }
 function arrangementSeekFromEvent(e){
   const c=$("arrangement");if(!c)return;
   const rect=c.getBoundingClientRect();
-  const pxPerSec=parseFloat(($("arrZoom")||{}).value)||52;
-  seekSec=Math.max(0,(e.clientX-rect.left-104)/pxPerSec);
+  seekSec=Math.max(0,Math.min(timelineDuration(0),(e.clientX-rect.left-104)/arrPxPerSec));
   $("clock").textContent=fmtTime(seekSec);drawArrangement(seekSec);drawRuler(seekSec);
 }
 /* ================= zip (store) export/import ================= */
@@ -2727,7 +2760,6 @@ function bindEvents(){
     persistIdentityMode();
   });
   $("normalizeOn").addEventListener("change",e=>{normalizeOn=e.target.checked;applyLiveMix();persistIdentityMode();});
-  $("arrZoom").addEventListener("input",()=>drawArrangement(seekSec));
   let arrDragging=false;
   $("arrangement").addEventListener("pointerdown",e=>{arrDragging=true;arrangementSeekFromEvent(e);});
   $("arrangement").addEventListener("pointermove",e=>{if(arrDragging)arrangementSeekFromEvent(e);});
