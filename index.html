@@ -1642,7 +1642,7 @@ function googleLogin(){
       }catch(e){loggedInEmail="";}
       if(!gToken)return;
       syncIdentityFromLogin();updateIdentityUI();
-      $("googleStatus").innerHTML="已登入 "+(loggedInEmail||"Google")+" <b>●</b> "+(isAdmin()?"管理者":identity.bound?teamLabel(identity.team)+" "+identity.part+" "+identity.name:"未綁定");
+      $("googleStatus").innerHTML="已登入 <b>●</b> "+(isAdmin()?"管理者":identity.bound?teamLabel(identity.team)+" "+identity.part+" "+identity.name:"未綁定");
       if(identity.bound&&!identity.admin&&identity.team!==currentTeam)await switchTeam(identity.team);
       else if(project){applyPracticeMute();renderTracks();}
       if(loggedInEmail&&!identity.bound)toast("這個信箱尚未綁定團員身分，不能錄音。請聯絡管理者開通。");
@@ -2335,10 +2335,10 @@ function updateIdentityUI(){
   if(wrap)wrap.hidden=!isAdmin();          // 只有管理者能選身分
   if(sel){sel.disabled=!isAdmin();if(isAdmin())sel.value=adminSelection.team+"|"+adminSelection.name+"|"+adminSelection.part;}
   if(st)st.textContent=
-    isAdmin()?"管理者（"+loggedInEmail+"）：可選全部身分、錄全部音軌":
+    isAdmin()?"管理者：可選全部身分、錄全部音軌":
     !loggedInEmail?"尚未登入，請先按上方「團員登入」，身分依信箱自動辨識":
-    identity.bound?"你是 "+teamLabel(identity.team)+" "+identity.part+" "+identity.name+"（"+loggedInEmail+"），只能錄自己那軌":
-    "未綁定："+loggedInEmail+" 尚未綁定團員身分，不能錄音，請聯絡管理者開通";
+    identity.bound?"你是 "+teamLabel(identity.team)+" "+identity.part+" "+identity.name+"，只能錄自己那軌":
+    "未綁定：尚未綁定團員身分，不能錄音，請聯絡管理者開通";
   $("modePractice").classList.toggle("active",uiMode==="practice");
   $("modeRecord").classList.toggle("active",uiMode==="record");
 }
