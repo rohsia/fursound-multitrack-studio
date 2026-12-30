@@ -228,8 +228,8 @@ body{font-size:16px}
 /* 掃描雲端專案清單 */
 .cloudProjects{display:flex;flex-direction:column;gap:14px;margin-top:12px}
 .cloudProjGroup{font-weight:900;font-size:16px;margin-top:4px}
-.cloudProjPick{display:flex;flex-direction:column;gap:8px}
-.cloudProjPick select{width:100%;height:52px;min-height:52px;border-radius:99px;background:#13262b;border:1px solid #2a4248;color:#fff;font-size:16px;text-align:center;text-align-last:center;padding:0 40px 0 18px}
+.cloudProj .cpPick{display:block}
+.cloudProj .cpPick select{width:100%;height:52px;min-height:52px;border-radius:99px;background:#13262b;border:1px solid #2a4248;color:#fff;font-size:16px;text-align:center;text-align-last:center;padding:0 40px 0 18px}
 .cloudProj{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px}
 .cloudProj.current{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
 .cloudProj .cpName{font-size:18px;font-weight:900;word-break:break-word}
@@ -2650,15 +2650,12 @@ function renderCloudProjects(){
     return;
   }
   let html="";
-  for(const team of ["main","sub"]){
+  for(const team of (isAdmin()?["main","sub"]:[currentTeam])){
     const list=cloudProjects.filter(e=>e.team===team)
       .sort((a,b)=>b.modifiedMs-a.modifiedMs);
     html+='<div class="cloudProjGroup">'+teamLabel(team)+'專案（'+list.length+'）</div>';
     if(!list.length){html+='<div class="cloudEmpty">'+teamLabel(team)+'雲端尚無專案</div>';continue;}
     if(!list.some(e=>e.folderId===cloudSelected[team]))cloudSelected[team]=list[0].folderId;
-    html+='<label class="cloudProjPick"><select data-cloud-pick="'+team+'" aria-label="選擇'+teamLabel(team)+'雲端專案">'
-      +list.map(e=>'<option value="'+esc(e.folderId)+'"'+(e.folderId===cloudSelected[team]?" selected":"")+'>'+esc(e.name)+'</option>').join("")
-      +'</select></label>';
     for(const e of list.filter(x=>x.folderId===cloudSelected[team])){
       const matches=localMatchesFor(e);
       const isCurrent=project&&project.team===e.team&&
@@ -2668,7 +2665,9 @@ function renderCloudProjects(){
         +(matches.length?'<span class="cpLocal has">本機已有同名</span>':'<span class="cpLocal">本機尚未下載</span>')
         +(isCurrent?'<span class="cpLocal has">目前開啟中</span>':"")
         +'</div>'
-        +'<div class="cpName">'+esc(e.name)+'</div>'
+        +'<label class="cpPick"><select data-cloud-pick="'+team+'" aria-label="選擇'+teamLabel(team)+'雲端專案">'
+        +list.map(x=>'<option value="'+esc(x.folderId)+'"'+(x.folderId===cloudSelected[team]?" selected":"")+'>'+esc(x.name)+'</option>').join("")
+        +'</select></label>'
         +'<div class="cpMeta">'+e.totalTracks+' 軌 · '+e.recordedTracks+' 軌有錄音<br>最後更新：'+esc(fmtCloudTime(e.modifiedMs))
         +(e.error?'<br><span class="warn">'+esc(e.error)+'</span>':"")
         +'</div>'
