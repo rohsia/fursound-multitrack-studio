@@ -524,7 +524,7 @@ body{background:#000!important;background-image:none!important}
 .recBtn{color:#ff5a4e!important}.muteBtn.on-m{background:#26343a!important;border-radius:50%}
 #btnAddTrack{background:#1b3036!important;border:none!important;border-radius:99px!important;padding:10px 18px!important;color:#fff}
 details.panel>summary{font-size:18px;padding:14px 0;border-top:1px solid #22383d}
-#mixerPanel>summary,#projectPanel>summary,#micPanel>summary{display:flex;align-items:center;justify-content:center;text-align:center;width:100%}
+#mixerPanel>summary,#projectPanel>summary,#micPanel>summary{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%}
 .transport{position:fixed!important;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;max-width:736px;margin:0 auto!important;background:#13262b!important;border:none!important;border-radius:22px!important;padding:14px 18px!important;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .transport .trow{display:flex;align-items:center;gap:14px;flex-wrap:nowrap}
 #btnPlay{width:60px;height:60px;border-radius:50%!important;background:#19d3c5!important;border:none!important;color:#06231f!important;flex:0 0 60px}
@@ -573,13 +573,13 @@ select{
 }
 select option{text-align:center}
 
-/* ===== 可展開選單：標題置中、右邊小三角、展開旋轉 ===== */
+/* ===== 可展開選單：標題靠左、上下置中、右邊小三角、展開旋轉 ===== */
 details.panel>summary{
   position:relative!important;
-  display:flex!important;align-items:center;justify-content:center!important;
-  text-align:center!important;width:100%;
+  display:flex!important;align-items:center;justify-content:flex-start!important;
+  text-align:left!important;width:100%;
   list-style:none!important;cursor:pointer;
-  padding-left:36px!important;padding-right:36px!important;
+  padding-left:2px!important;padding-right:36px!important;
   box-sizing:border-box;
 }
 details.panel>summary::-webkit-details-marker{display:none!important}
