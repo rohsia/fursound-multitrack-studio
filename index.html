@@ -265,7 +265,7 @@ body{font-size:16px}
 .masterMeter{width:110px;flex:none}
 .arrWrap{overflow-x:auto;overflow-y:hidden;background:#0a1416;border:1px solid var(--line);border-radius:var(--radius);margin:12px 0}
 .arrInner{min-width:100%}
-#arrangement{display:block;height:auto;cursor:pointer;touch-action:pan-x}
+#arrangement{display:block;height:auto;cursor:pointer;touch-action:none}
 .track.hasPending{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel)}
 .pendBadge{font-size:12.5px;font-weight:900;border:1px solid var(--yel);color:#3a2a00;background:var(--yel);border-radius:99px;padding:2px 10px}
 .pendingInline{border:2px solid var(--yel);background:rgba(255,209,102,.14);border-radius:12px;padding:12px;margin:10px 0 4px;line-height:1.6}
@@ -297,8 +297,9 @@ body{touch-action:pan-y}
 input,select,button{max-width:100%}
 canvas,img,video{max-width:100%}
 #arrangement{max-width:none}
-.arrWrap{overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}
-#arrangement{touch-action:pan-x;max-width:none;position:sticky;left:0}
+.arrWrap{overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:none;-webkit-overflow-scrolling:touch;scroll-behavior:auto;scrollbar-width:none}
+.arrWrap::-webkit-scrollbar{display:none}
+#arrangement{touch-action:none;max-width:none;position:sticky;left:0;will-change:transform;transform:translateZ(0)}
 .arrZoom{display:flex;align-items:center;gap:9px;flex:1 1 260px;font-weight:900}
 .arrZoom input{flex:1;accent-color:var(--teal);height:42px;min-width:0}
 
@@ -1168,7 +1169,7 @@ html[data-layout="tablet"] .tabletDrawerClose{
   <section class="panel" id="arrPanel">
     <div class="row arrHead"><h2>音軌總覽</h2><span class="spacer"></span><span class="arrCount" id="arrCount"></span><button type="button" class="btn" id="btnScanNow" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span id="btnScanNowLabel">立即掃描</span></button></div>
     <div class="row"><label class="arrZoom">放大 <input type="range" id="arrZoom" min="0" max="100" step="1" value="0" aria-label="時間軸放大"><span class="status" id="arrZoomVal">整段</span></label>
-    <span class="status" id="seekStatus">0:00.0</span></div>
+    <span class="status" id="seekStatus">0:00.0</span><span class="hint">放大後拖上方時間刻度，左右移動到想看的位置</span></div>
     <div class="arrWrap" id="arrWrap"><div class="arrInner" id="arrInner"><canvas id="arrangement" aria-label="全音軌波形時間軸"></canvas></div></div>
     <canvas id="ruler" hidden></canvas>
   </section>
@@ -2136,7 +2137,7 @@ async function drawWave(canvas,t){
 
 /* ================= timeline ruler + mixer (DAW) ================= */
 function drawRuler(playheadSec){
-  const c=$("ruler");if(!c)return;
+  const c=$("ruler");if(!c||c.hidden)return; // 隱藏時不白畫，拖動不卡
   const dpr=window.devicePixelRatio||1;
   const w=c.clientWidth||900,h=44;
   if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr;}
@@ -2257,6 +2258,13 @@ async function trackPeaks(t){
   const out={peaks,duration:buf.duration};peakCache.set(t.id,out);if(buf.duration>(t.duration||0))t.duration=buf.duration;return out;
 }
 let arrDrawToken=0,lastArrHead=-99,lastArrAt=0,arrPxPerSec=52,arrZoom=1;
+let arrDrawRaf=0,arrDrawPendingSec=null;
+function scheduleArrangementDraw(sec){ // rAF 合併：一幀只重繪一次，拖動事件再密也不堆
+  arrDrawPendingSec=sec;
+  if(arrDrawRaf)return;
+  arrDrawRaf=requestAnimationFrame(()=>{arrDrawRaf=0;const v=arrDrawPendingSec;arrDrawPendingSec=null;drawArrangement(v);});
+}
+const arrMaxPkCache=new WeakMap();
 async function drawArrangement(playheadSec){
   const c=$("arrangement"),wrap=$("arrWrap");if(!c||!wrap||!project)return;
   const nowMs=performance.now();
@@ -2270,13 +2278,13 @@ async function drawArrangement(playheadSec){
   const pxPerSec=basePx*arrZoom;
   arrPxPerSec=pxPerSec;
   const totalW=Math.ceil(labelW+dur*pxPerSec),H=rulerH+project.tracks.length*laneH;
-  const inner=$("arrInner");if(inner){inner.style.width=totalW+"px";inner.style.height=H+"px";}
+  const inner=$("arrInner");if(inner){const iw=totalW+"px",ih=H+"px";if(inner.style.width!==iw)inner.style.width=iw;if(inner.style.height!==ih)inner.style.height=ih;}
   if(arrZoom<=1.01&&wrap.scrollLeft!==0)wrap.scrollLeft=0; // 整段顯示時 0:00 對齊左邊不偏移
   const scrollX=arrZoom<=1.01?0:Math.min(wrap.scrollLeft,Math.max(0,totalW-viewW));
   const W=viewW;
   const dpr=Math.min(window.devicePixelRatio||1,2);
   if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}
-  c.style.width=W+"px";c.style.height=H+"px";
+  const cw=W+"px",ch=H+"px";if(c.style.width!==cw)c.style.width=cw;if(c.style.height!==ch)c.style.height=ch;
   const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
   const X=sec=>labelW+sec*pxPerSec-scrollX;
   ctx.fillStyle="#0a1416";ctx.fillRect(0,0,W,H);
@@ -2312,7 +2320,8 @@ async function drawArrangement(playheadSec){
       ctx.globalAlpha=dim?0.32:1;ctx.strokeStyle=color;ctx.lineWidth=1.5;
       ctx.strokeRect(Math.max(labelW,x0),y+2,Math.min(W,x0+waveW)-Math.max(labelW,x0),laneH-6);ctx.lineWidth=1;
       // 依本軌峰值正規化顯示（不改音檔），小聲也看得清
-      let maxPk=0.001;for(let i=0;i<peaks.length;i+=Math.max(1,peaks.length>>10))maxPk=Math.max(maxPk,peaks[i]||0);
+      let maxPk=arrMaxPkCache.get(peaks);
+      if(maxPk===undefined){maxPk=0.001;for(let i=0;i<peaks.length;i+=Math.max(1,peaks.length>>10))maxPk=Math.max(maxPk,peaks[i]||0);arrMaxPkCache.set(peaks,maxPk);}
       const colW=waveW>4000?2:3;
       const startCol=Math.max(0,Math.floor((labelW-x0)/colW)),endCol=Math.min(Math.ceil(waveW/colW),Math.ceil((W-x0)/colW));
       for(let col=startCol;col<endCol;col++){
@@ -2359,13 +2368,14 @@ async function drawArrangement(playheadSec){
     ctx.fillStyle="#ff5a4e";ctx.beginPath();ctx.moveTo(px-6,0);ctx.lineTo(px+6,0);ctx.lineTo(px,10);ctx.fill();
   }
   if(projectDuration()>dur+0.1&&token===arrDrawToken)requestAnimationFrame(()=>drawArrangement(playheadSec));
-  const ss=$("seekStatus");if(ss)ss.textContent="播放位置 "+fmtTimeMs(playheadSec||0);
+  const ss=$("seekStatus");if(ss){const txt="播放位置 "+fmtTimeMs(playheadSec||0);if(ss.textContent!==txt)ss.textContent=txt;}
 }
-function arrangementSeekFromEvent(e){
+function arrangementSeekFromEvent(e,rect){
   const c=$("arrangement"),wrap=$("arrWrap");if(!c||!wrap)return;
-  const rect=c.getBoundingClientRect();
+  rect=rect||c.getBoundingClientRect();
   seekSec=Math.max(0,Math.min(timelineDuration(0),(wrap.scrollLeft+e.clientX-rect.left-104)/arrPxPerSec));
-  $("clock").textContent=fmtTimeMs(seekSec);drawArrangement(seekSec);drawRuler(seekSec);
+  const clk=$("clock"),txt=fmtTimeMs(seekSec);if(clk.textContent!==txt)clk.textContent=txt;
+  scheduleArrangementDraw(seekSec); // 一幀一繪，不跟著每個 pointermove 重繪
 }
 /* ================= zip (store) export/import ================= */
 const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
@@ -3650,26 +3660,109 @@ function bindEvents(){
     persistIdentityMode();
   });
   $("normalizeOn").addEventListener("change",e=>{normalizeOn=e.target.checked;applyLiveMix();persistIdentityMode();});
-  let arrDragging=false;
+  let arrDragging=false,arrDragMode=null,arrPanStartX=0,arrPanStartScroll=0,arrPanMoved=false;
+  let arrDragRect=null,arrPanTarget=0,arrPanFrame=0,arrPanVel=0,arrPanLastX=0,arrPanLastT=0,arrInertiaFrame=0;
+  const arrMaxScroll=wrap=>Math.max(0,wrap.scrollWidth-wrap.clientWidth);
+  const arrClampScroll=(wrap,v)=>Math.max(0,Math.min(arrMaxScroll(wrap),v));
+  function cancelArrInertia(){if(arrInertiaFrame)cancelAnimationFrame(arrInertiaFrame);arrInertiaFrame=0;}
+  function applyArrPanFrame(){ // 一幀套用一次捲動＋重繪，pointermove 只更新目標值
+    arrPanFrame=0;
+    const wrap=$("arrWrap");if(!wrap)return;
+    const v=arrClampScroll(wrap,arrPanTarget);
+    if(Math.abs(wrap.scrollLeft-v)>0.01)wrap.scrollLeft=v;
+    if(!playback)drawArrangement(seekSec);
+  }
+  function queueArrPan(){if(!arrPanFrame)arrPanFrame=requestAnimationFrame(applyArrPanFrame);}
+  function startArrInertia(){
+    cancelArrInertia();
+    if(Math.abs(arrPanVel)<0.05||performance.now()-arrPanLastT>90)return; // 太慢或停頓後放開：不滑
+    let last=performance.now();
+    const step=now=>{
+      const wrap=$("arrWrap");if(!wrap){arrInertiaFrame=0;return;}
+      const dt=Math.min(32,Math.max(1,now-last));last=now;
+      arrPanTarget=arrClampScroll(wrap,arrPanTarget+arrPanVel*dt);
+      arrPanVel*=Math.exp(-dt/280); // 慣性衰減，約 1 秒內自然停下
+      const v=arrPanTarget;
+      if(Math.abs(wrap.scrollLeft-v)>0.01)wrap.scrollLeft=v;
+      if(!playback)drawArrangement(seekSec);
+      const atEdge=(v<=0&&arrPanVel<0)||(v>=arrMaxScroll(wrap)&&arrPanVel>0);
+      if(Math.abs(arrPanVel)>0.04&&!atEdge)arrInertiaFrame=requestAnimationFrame(step);
+      else arrInertiaFrame=0;
+    };
+    arrInertiaFrame=requestAnimationFrame(step);
+  }
   const arrZoomEl=$("arrZoom");
   if(arrZoomEl)arrZoomEl.addEventListener("input",e=>{
     const v=parseFloat(e.target.value)||0;
     const wrap=$("arrWrap");
+    cancelArrInertia();
     arrZoom=Math.pow(10,v/25); // 1x ~ 10000x，最細看毫秒
     const lbl=$("arrZoomVal");
     if(lbl)lbl.textContent=arrZoom<=1.01?"整段":(arrZoom<10?arrZoom.toFixed(1):Math.round(arrZoom))+"x";
-    // 放大一律從 0:00 開始：左邊固定 0:00，不以中心放大跳走
-    wrap.scrollLeft=0;
-    drawArrangement(seekSec).then(()=>{wrap.scrollLeft=0;drawArrangement(seekSec);});
+    // 放大一律從 0:00 開始：左邊固定 0:00，不以中心放大跳走；rAF 合併連續 input
+    arrPanTarget=0;wrap.scrollLeft=0;
+    scheduleArrangementDraw(seekSec);
   });
-  $("arrWrap").addEventListener("scroll",()=>{if(!playback)drawArrangement(seekSec);},{passive:true});
-  $("arrangement").addEventListener("pointerdown",e=>{arrDragging=true;e.preventDefault();arrangementSeekFromEvent(e);});
-  $("arrangement").addEventListener("pointermove",e=>{if(arrDragging){e.preventDefault();arrangementSeekFromEvent(e);}});
+  $("arrWrap").addEventListener("scroll",()=>{
+    if(arrDragging||arrInertiaFrame)return; // 拖動/慣性由 rAF 幀統一重繪，避免 scroll 事件再繪一次
+    if(!playback)scheduleArrangementDraw(seekSec);
+  },{passive:true});
+  const ARR_RULER_H=34; // 與 drawArrangement 的 rulerH 一致：上方時間刻度區
+  $("arrangement").addEventListener("pointerdown",e=>{
+    const c=$("arrangement"),wrap=$("arrWrap");
+    cancelArrInertia();
+    arrDragRect=c.getBoundingClientRect(); // 快取座標，move 時不再量版面
+    arrDragging=true;arrPanMoved=false;arrPanVel=0;e.preventDefault();
+    try{c.setPointerCapture(e.pointerId);}catch(err){}
+    if(e.clientY-arrDragRect.top<ARR_RULER_H){
+      // 時間刻度區：左右拖動平移畫面到想看的位置，不改播放位置
+      arrDragMode="pan";arrPanStartX=e.clientX;arrPanStartScroll=wrap.scrollLeft;arrPanTarget=wrap.scrollLeft;
+      arrPanLastX=e.clientX;arrPanLastT=performance.now();
+      c.style.cursor="grabbing";
+    }else{
+      arrDragMode="seek";arrangementSeekFromEvent(e,arrDragRect);
+    }
+  });
+  $("arrangement").addEventListener("pointermove",e=>{
+    const c=$("arrangement"),wrap=$("arrWrap");
+    if(!arrDragging){ // 滑鼠懸停提示：刻度區可抓拖
+      if(e.pointerType==="mouse")c.style.cursor=(e.clientY-c.getBoundingClientRect().top<ARR_RULER_H)?"grab":"pointer";
+      return;
+    }
+    e.preventDefault();
+    // 取合併事件的最後一點，位置最即時、不漏幀
+    const evs=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];
+    const ev=evs.length?evs[evs.length-1]:e;
+    if(arrDragMode==="pan"){
+      const dx=ev.clientX-arrPanStartX;
+      if(Math.abs(dx)>4)arrPanMoved=true;
+      if(arrPanMoved){
+        const now=performance.now(),dt=now-arrPanLastT;
+        if(dt>0){ // 捲動速度（px/ms）指數平滑，放開時做慣性
+          const inst=-(ev.clientX-arrPanLastX)/dt;
+          arrPanVel=arrPanVel*0.65+inst*0.35;
+        }
+        arrPanLastX=ev.clientX;arrPanLastT=now;
+        arrPanTarget=arrClampScroll(wrap,arrPanStartScroll-dx);
+        queueArrPan(); // 只排一幀，不在每個 move 直接捲動＋重繪
+      }
+    }else arrangementSeekFromEvent(ev,arrDragRect);
+  });
   $("arrangement").addEventListener("touchmove",e=>{if(arrDragging)e.preventDefault();},{passive:false});
   $("arrWrap").addEventListener("touchmove",e=>{if(arrDragging)e.preventDefault();},{passive:false});
-  window.addEventListener("pointerup",()=>{
-    if(arrDragging&&playback&&!playback.recording)startPlayback({startSec:seekSec});
-    arrDragging=false;});
+  const endArrDrag=e=>{
+    if(!arrDragging)return;
+    const wasSeek=arrDragMode==="seek",wasPanMoved=arrDragMode==="pan"&&arrPanMoved;
+    if(arrDragMode==="pan"&&!arrPanMoved&&e&&typeof e.clientX==="number"){
+      arrangementSeekFromEvent(e,arrDragRect); // 刻度區輕點：照舊跳到該時間
+      if(playback&&!playback.recording)startPlayback({startSec:seekSec});
+    }else if(wasSeek&&playback&&!playback.recording)startPlayback({startSec:seekSec});
+    arrDragging=false;arrDragMode=null;arrPanMoved=false;arrDragRect=null;
+    const c=$("arrangement");if(c)c.style.cursor="";
+    if(wasPanMoved){if(arrPanFrame)cancelAnimationFrame(arrPanFrame);applyArrPanFrame();startArrInertia();} // 先貼齊最後位置，再慣性滑行
+  };
+  window.addEventListener("pointerup",endArrDrag);
+  window.addEventListener("pointercancel",()=>endArrDrag(null));
   $("helpPanel").addEventListener("toggle",e=>{
     idb("settings","readwrite",st=>st.put(e.target.open,"helpOpen")).catch(()=>{});
   });
