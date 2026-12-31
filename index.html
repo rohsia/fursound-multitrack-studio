@@ -796,9 +796,13 @@ html[data-layout="mobile"] body[data-mobile-view="mixer"] #helpPanel{display:non
 html[data-layout="mobile"] body[data-mobile-view="settings"] #arrPanel,
 html[data-layout="mobile"] body[data-mobile-view="settings"] #tracksPanel,
 html[data-layout="mobile"] body[data-mobile-view="settings"] #mixerPanel{display:none!important}
-html[data-layout="mobile"] #toast{bottom:calc(var(--devicebar-h) + var(--mobilenav-h) + 34px + env(safe-area-inset-bottom,0px))!important}
+html[data-layout="mobile"] #toast{bottom:calc(var(--devicebar-h) + var(--mobilenav-h) + 34px + env(safe-area-inset-bottom,0px))!important;z-index:96;max-width:min(92vw,520px);line-height:1.45;white-space:normal}
+/* 手機錄音頁：底部預留錄音鈕專屬區，音軌可捲離遮擋；toast 完整顯示在錄音鈕上方 */
+html[data-layout="mobile"] body[data-mobile-view="record"]{padding-bottom:calc(var(--devicebar-h) + var(--mobilenav-h) + 104px + env(safe-area-inset-bottom,0px))!important}
+html[data-layout="mobile"] body[data-mobile-view="record"] #toast{bottom:calc(var(--devicebar-h) + var(--mobilenav-h) + 100px + env(safe-area-inset-bottom,0px))!important}
 @media (orientation:landscape) and (max-height:520px){
  html[data-layout="mobile"] .bigRecBtn{width:56px;height:56px;font-size:14px}
+ html[data-layout="mobile"] body[data-mobile-view="record"] #toast{bottom:calc(var(--devicebar-h) + var(--mobilenav-h) + 92px + env(safe-area-inset-bottom,0px))!important}
  html[data-layout="mobile"] .siteTitle{font-size:23px!important}
 }
 /* 修復：播放設定 details 收合時不得殘留空框條（寬螢幕 absolute 定位會壓住下方專案標題） */
