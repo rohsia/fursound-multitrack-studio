@@ -1883,6 +1883,7 @@ async function startPlayback(opts){
     sources.push(src);
     if(pt)nodes.set(pt.id,{gain:g,pan:pan,track:pt,analyser:an,pending:true,pendingSolo:!!opts.pendingSolo});
   }
+  arrFollow=true; // 每次開始播放都恢復跟隨基準線
   playback={sources,nodes,musicStart,countStart:t0,countBars,countBeats:beats,startSec,secPerBeat,bpb,
             recording:!!recTrack,recTrackId:recTrack?recTrack.id:null,raf:0,metroTimer:0,nextBeat:0};
   // continuing metronome (lookahead scheduler)
@@ -2512,6 +2513,7 @@ async function trackPeaks(t){
   const out={peaks,duration:buf.duration};peakCache.set(t.id,out);if(buf.duration>(t.duration||0))t.duration=buf.duration;return out;
 }
 let arrDrawToken=0,lastArrHead=-99,lastArrAt=0,arrPxPerSec=52,arrZoom=1;
+let arrFollow=true; // 播放時視窗跟隨紅色基準線；手動拖刻度平移時暫停，下次播放再跟
 let arrDrawRaf=0,arrDrawPendingSec=null;
 function scheduleArrangementDraw(sec){ // rAF 合併：一幀只重繪一次，拖動事件再密也不堆
   arrDrawPendingSec=sec;
@@ -2534,6 +2536,11 @@ async function drawArrangement(playheadSec){
   const totalW=Math.ceil(labelW+dur*pxPerSec),H=rulerH+project.tracks.length*laneH;
   const inner=$("arrInner");if(inner){const iw=totalW+"px",ih=H+"px";if(inner.style.width!==iw)inner.style.width=iw;if(inner.style.height!==ih)inner.style.height=ih;}
   if(arrZoom<=1.01&&wrap.scrollLeft!==0)wrap.scrollLeft=0; // 整段顯示時 0:00 對齊左邊不偏移
+  if(playback&&arrFollow&&arrZoom>1.01){ // 放大播放：視窗自動平移跟著紅色基準線（停在可視區約 35% 處）
+    const maxScroll=Math.max(0,totalW-viewW);
+    const target=Math.max(0,Math.min(maxScroll,(playheadSec||0)*pxPerSec-(viewW-labelW)*0.35));
+    if(Math.abs(wrap.scrollLeft-target)>0.5)wrap.scrollLeft=target;
+  }
   const scrollX=arrZoom<=1.01?0:Math.min(wrap.scrollLeft,Math.max(0,totalW-viewW));
   const W=viewW;
   const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -3989,7 +3996,7 @@ function bindEvents(){
     const ev=evs.length?evs[evs.length-1]:e;
     if(arrDragMode==="pan"){
       const dx=ev.clientX-arrPanStartX;
-      if(Math.abs(dx)>4)arrPanMoved=true;
+      if(Math.abs(dx)>4){arrPanMoved=true;arrFollow=false;} // 手動平移時暫停跟隨，不跟播放搶畫面
       if(arrPanMoved){
         const now=performance.now(),dt=now-arrPanLastT;
         if(dt>0){ // 捲動速度（px/ms）指數平滑，放開時做慣性
