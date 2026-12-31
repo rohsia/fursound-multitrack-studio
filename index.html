@@ -9,6 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>/* 三端試作：先決定版型避免閃爍；手動選擇存 localStorage，自動依寬度 */
+(function(){try{var m=localStorage.getItem('fursound-layout-mode');var w=window.innerWidth;var auto=w<=767?'mobile':(w<=1199?'tablet':'desktop');var manual=(m==='mobile'||m==='tablet'||m==='desktop');document.documentElement.dataset.layout=manual?m:auto;document.documentElement.dataset.layoutMode=manual?'manual':'auto';}catch(e){document.documentElement.dataset.layout=window.innerWidth<=767?'mobile':(window.innerWidth<=1199?'tablet':'desktop');document.documentElement.dataset.layoutMode='auto';}})();
+</script>
 <style>
 :root{
   --bg:#0a1214; --panel:#121d20; --panel2:#18262a; --line:#26393e;
@@ -262,7 +265,7 @@ body{font-size:16px}
 .masterMeter{width:110px;flex:none}
 .arrWrap{overflow-x:auto;overflow-y:hidden;background:#0a1416;border:1px solid var(--line);border-radius:var(--radius);margin:12px 0}
 .arrInner{min-width:100%}
-#arrangement{display:block;height:auto;cursor:pointer;touch-action:pan-x pan-y}
+#arrangement{display:block;height:auto;cursor:pointer;touch-action:pan-x}
 .track.hasPending{border-color:var(--yel);box-shadow:0 0 0 2px var(--yel)}
 .pendBadge{font-size:12.5px;font-weight:900;border:1px solid var(--yel);color:#3a2a00;background:var(--yel);border-radius:99px;padding:2px 10px}
 .pendingInline{border:2px solid var(--yel);background:rgba(255,209,102,.14);border-radius:12px;padding:12px;margin:10px 0 4px;line-height:1.6}
@@ -294,8 +297,8 @@ body{touch-action:pan-y}
 input,select,button{max-width:100%}
 canvas,img,video{max-width:100%}
 #arrangement{max-width:none}
-.arrWrap{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-#arrangement{touch-action:pan-x pan-y;max-width:none;position:sticky;left:0}
+.arrWrap{overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+#arrangement{touch-action:pan-x;max-width:none;position:sticky;left:0}
 .arrZoom{display:flex;align-items:center;gap:9px;flex:1 1 260px;font-weight:900}
 .arrZoom input{flex:1;accent-color:var(--teal);height:42px;min-width:0}
 
@@ -527,7 +530,7 @@ body{background:#000!important;background-image:none!important}
 .tstatus{display:block;color:#b9cbc8;font-size:15px;margin-top:2px}
 .wavewrap{display:none!important}
 .iconChip{background:transparent!important;border:none!important;color:#d7e5e2!important;width:44px;height:44px;font-size:18px}
-.recBtn{color:#ff5a4e!important}.muteBtn.on-m{background:#26343a!important;border-radius:50%}
+.recBtn{color:#ff5a4e!important}.muteBtn.on-m{background:#ffd166!important;color:#3a2a00!important;border-radius:50%;font-weight:900}
 #btnAddTrack{background:#1b3036!important;border:none!important;border-radius:99px!important;padding:10px 18px!important;color:#fff}
 details.panel>summary{font-size:18px;padding:14px 0;border-top:1px solid #22383d}
 #mixerPanel>summary,#projectPanel>summary,#micPanel>summary{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%}
@@ -666,6 +669,348 @@ details.panel[open]>summary::after{
 .projStatusRow{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;min-height:20px}
 .projStatusRow .status:empty{display:none}
 @media(max-width:560px){.projMenuBtn{font-size:15.5px;padding:10px 6px}}
+
+/* ===== 三端響應式試作（Desktop>=1200 / Tablet 768-1199 / Mobile<=767；手動切換以 data-layout 為準） ===== */
+:root{--devicebar-h:0px;--mobilenav-h:64px;--accent-grad:linear-gradient(135deg,#3b82f6,#8b5cf6)}
+html{overflow-x:hidden}
+body{padding-bottom:calc(var(--devicebar-h) + env(safe-area-inset-bottom,0px) + 10px)!important}
+/* 版型切換：純文字連結，固定排在 FurSound Rhythm 頁尾文字正下方（不浮動、無底框） */
+.deviceBar{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px 4px;
+ text-align:center;margin:4px auto 2px;padding:2px 0 4px;background:none;border:0;box-shadow:none}
+.deviceBar button{display:inline-flex;align-items:center;gap:3px;height:auto;min-height:0;padding:4px 6px;border:0;border-radius:0;
+ background:none;color:var(--mut);font-size:13px;font-weight:500;line-height:1.4;cursor:pointer;touch-action:manipulation;white-space:nowrap;
+ text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(157,184,180,.45)}
+.deviceBar .sep{color:var(--mut);font-size:13px}
+.deviceBar button:hover,.deviceBar button:focus-visible{color:#fff;text-decoration-color:currentColor}
+.deviceBar button.active{color:#c4b5fd;font-weight:700;text-decoration-color:currentColor}
+/* 三端版型中都排在頁尾 hint 下一列 */
+html[data-layout="desktop"] .deviceBar{grid-column:1/-1;grid-row:7;margin-top:0}
+html[data-layout="tablet"] .deviceBar{grid-column:1/-1;grid-row:7;margin-top:0}
+html[data-layout="mobile"] .deviceBar{order:12}
+.wrap>.deviceBar{order:11}
+.mobileNav,.bigRecBtn{display:none}
+/* 共用：觸控尺寸、波形可拖 */
+button,.btn,.chip,.modeBtn,.teamTab{min-height:44px}
+.wavewrap{touch-action:pan-y}
+input[type=range]{touch-action:pan-y}
+
+/* ---------- Desktop 電腦版 DAW ---------- */
+html[data-layout="desktop"] body{padding-top:env(safe-area-inset-top,0px);overflow-x:auto}
+html[data-layout="desktop"] .wrap{min-width:1120px}
+html[data-layout="tablet"][data-layout-mode="manual"] body{overflow-x:auto}
+html[data-layout="tablet"][data-layout-mode="manual"] .wrap{min-width:860px}
+html[data-layout="desktop"] .wrap{display:grid!important;grid-template-columns:300px minmax(0,1fr) 350px;gap:14px 18px;
+ max-width:min(1680px,calc(100vw - 24px))!important;min-width:min(1120px,calc(100vw - 24px));margin:12px auto calc(var(--devicebar-h) + 26px)!important;padding:22px 24px 26px!important;border-radius:24px}
+html[data-layout="desktop"] .hero{grid-column:1/-1;grid-row:1}
+html[data-layout="desktop"] .teamTabs{grid-column:1;grid-row:2;margin:0!important;align-self:start}
+html[data-layout="desktop"] .transport{grid-column:2/-1;grid-row:2;position:sticky!important;top:10px;left:auto;right:auto;bottom:auto;max-width:none;margin:0!important;z-index:50}
+html[data-layout="desktop"] #identityPanel{grid-column:1;grid-row:3;align-self:start}
+html[data-layout="desktop"] #arrPanel{grid-column:2;grid-row:3;min-width:0}
+html[data-layout="desktop"] #projectPanel{grid-column:3;grid-row:3;align-self:start}
+html[data-layout="desktop"] #helpPanel{grid-column:1;grid-row:4;align-self:start}
+html[data-layout="desktop"] #tracksPanel{grid-column:2;grid-row:4;min-width:0}
+html[data-layout="desktop"] #micPanel{grid-column:3;grid-row:4;align-self:start}
+html[data-layout="desktop"] #mixerPanel{grid-column:1/-1;grid-row:5}
+html[data-layout="desktop"] .wrap>p.hint{grid-column:1/-1;grid-row:6}
+html[data-layout="desktop"] .mixer{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+html[data-layout="desktop"] .track .wavewrap{display:block!important}
+html[data-layout="desktop"] .wavewrap canvas{height:52px}
+html[data-layout="desktop"] #cloudBar.accountMenu{top:110px;right:24px}
+
+/* ---------- Tablet 平板版：固定右欄＋底部 Mixer ---------- */
+html[data-layout="tablet"] .wrap{display:grid!important;grid-template-columns:250px minmax(0,1fr);gap:12px 16px;
+ max-width:min(1199px,calc(100vw - 16px))!important;margin:10px auto calc(var(--devicebar-h) + 24px)!important;padding:20px 20px 24px!important;border-radius:24px}
+html[data-layout="tablet"] .hero{grid-column:1/-1;grid-row:1}
+html[data-layout="tablet"] .teamTabs{grid-column:1;grid-row:2;margin:0!important;align-self:start}
+html[data-layout="tablet"] .transport{grid-column:2;grid-row:2;position:sticky!important;top:10px;left:auto;right:auto;bottom:auto;max-width:none;margin:0!important;z-index:50}
+html[data-layout="tablet"] #identityPanel{grid-column:1;grid-row:3;align-self:start}
+html[data-layout="tablet"] #arrPanel{grid-column:2;grid-row:3;min-width:0}
+html[data-layout="tablet"] #helpPanel{grid-column:1;grid-row:4;align-self:start}
+html[data-layout="tablet"] #tracksPanel{grid-column:2;grid-row:4;min-width:0}
+html[data-layout="tablet"] #mixerPanel{grid-column:1/-1;grid-row:5}
+html[data-layout="tablet"] .wrap>p.hint{grid-column:1/-1;grid-row:6}
+html[data-layout="tablet"] .mixer{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
+html[data-layout="tablet"] .track .wavewrap{display:block!important}
+html[data-layout="tablet"] .wavewrap canvas{height:46px}
+html[data-layout="tablet"] .tname{width:auto;min-width:0}
+@media (orientation:portrait){
+ html[data-layout="tablet"] .wrap{grid-template-columns:minmax(0,1fr)}
+ html[data-layout="tablet"] .teamTabs,html[data-layout="tablet"] .transport,html[data-layout="tablet"] #identityPanel,
+ html[data-layout="tablet"] #arrPanel,html[data-layout="tablet"] #helpPanel,html[data-layout="tablet"] #tracksPanel{grid-column:1}
+ html[data-layout="tablet"] .transport{grid-row:3}html[data-layout="tablet"] #identityPanel{grid-row:4}
+ html[data-layout="tablet"] #arrPanel{grid-row:5}html[data-layout="tablet"] #tracksPanel{grid-row:6}
+ html[data-layout="tablet"] #helpPanel{grid-row:7}html[data-layout="tablet"] #mixerPanel{grid-row:8}
+}
+
+/* ---------- Mobile 手機版：底部導覽＋大錄音鈕＋音軌卡片 ---------- */
+html[data-layout="mobile"] body{padding-bottom:calc(var(--devicebar-h) + var(--mobilenav-h) + env(safe-area-inset-bottom,0px) + 26px)!important}
+html[data-layout="mobile"] .wrap{display:flex!important;flex-direction:column;max-width:min(760px,100%)!important;margin:0 auto!important;
+ padding:calc(14px + env(safe-area-inset-top,0px)) 14px 18px!important;border-radius:0 0 24px 24px}
+html[data-layout="mobile"] .siteTitle{font-size:28px!important}
+html[data-layout="mobile"] .transport{position:sticky!important;top:calc(6px + env(safe-area-inset-top,0px));left:auto;right:auto;bottom:auto;
+ max-width:none;margin:10px 0!important;order:4;z-index:55;padding:12px 14px!important}
+html[data-layout="mobile"] .hero{order:1}html[data-layout="mobile"] .teamTabs{order:2}
+html[data-layout="mobile"] #identityPanel{order:3}html[data-layout="mobile"] #arrPanel{order:5}
+html[data-layout="mobile"] #tracksPanel{order:6}html[data-layout="mobile"] #mixerPanel{order:7}
+html[data-layout="mobile"] #projectPanel{order:8}html[data-layout="mobile"] #micPanel{order:9}
+html[data-layout="mobile"] #helpPanel{order:10}html[data-layout="mobile"] .wrap>p.hint{order:11}
+html[data-layout="mobile"] .track{background:#13262b!important;border:1px solid #26393e!important;border-left:6px solid var(--tc,#2dd4bf)!important;
+ border-radius:16px!important;padding:12px!important;margin:10px 0!important}
+html[data-layout="mobile"] .thead{flex-wrap:wrap;gap:10px}
+html[data-layout="mobile"] .tname{width:auto;flex:1 1 90px;min-width:0}
+html[data-layout="mobile"] .track .wavewrap{display:block!important;margin-top:10px}
+html[data-layout="mobile"] .wavewrap canvas{height:44px}
+html[data-layout="mobile"] .mixer{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+html[data-layout="mobile"] .mobileNav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:8px;right:8px;
+ bottom:calc(var(--devicebar-h) + 16px + env(safe-area-inset-bottom,0px));z-index:89;height:var(--mobilenav-h);
+ background:rgba(10,16,24,.92);backdrop-filter:blur(14px);border:1px solid #2a4248;border-radius:20px;box-shadow:0 12px 34px rgba(0,0,0,.55);padding:6px}
+html[data-layout="mobile"] .mobileNav button{border:0;background:transparent;color:#c7d8d5;font-weight:900;font-size:14px;border-radius:14px;cursor:pointer;min-height:50px}
+html[data-layout="mobile"] .mobileNav button.active{background:var(--accent-grad);color:#fff}
+html[data-layout="mobile"] .mobileNav button[data-view="record"]{color:#ff8a80}
+html[data-layout="mobile"] .mobileNav button[data-view="record"].active{background:linear-gradient(135deg,#ff5a4e,#b91c1c);color:#fff}
+html[data-layout="mobile"] .bigRecBtn{display:none}
+html[data-layout="mobile"] body[data-mobile-view="record"] .bigRecBtn{display:flex;position:fixed;left:50%;transform:translateX(-50%);
+ bottom:calc(var(--devicebar-h) + var(--mobilenav-h) + 30px + env(safe-area-inset-bottom,0px));z-index:88;
+ width:92px;height:92px;border-radius:50%;border:4px solid rgba(255,255,255,.85);background:radial-gradient(circle at 35% 30%,#ff8a80,#e11d48 65%);
+ color:#fff;font-size:18px;font-weight:900;align-items:center;justify-content:center;box-shadow:0 14px 38px rgba(225,29,72,.5);cursor:pointer}
+html[data-layout="mobile"] body[data-mobile-view="record"] .bigRecBtn.live{animation:pulse 1s infinite;background:radial-gradient(circle at 35% 30%,#fca5a5,#991b1b 65%)}
+/* 手機分頁顯示（transport 永遠可見，不中斷播放/錄音） */
+html[data-layout="mobile"] body[data-mobile-view="project"] #arrPanel,
+html[data-layout="mobile"] body[data-mobile-view="project"] #tracksPanel,
+html[data-layout="mobile"] body[data-mobile-view="project"] #mixerPanel,
+html[data-layout="mobile"] body[data-mobile-view="project"] #micPanel,
+html[data-layout="mobile"] body[data-mobile-view="project"] #helpPanel{display:none!important}
+html[data-layout="mobile"] body[data-mobile-view="tracks"] #projectPanel,
+html[data-layout="mobile"] body[data-mobile-view="tracks"] #mixerPanel,
+html[data-layout="mobile"] body[data-mobile-view="tracks"] #micPanel,
+html[data-layout="mobile"] body[data-mobile-view="tracks"] #helpPanel{display:none!important}
+html[data-layout="mobile"] body[data-mobile-view="record"] #projectPanel,
+html[data-layout="mobile"] body[data-mobile-view="record"] #mixerPanel,
+html[data-layout="mobile"] body[data-mobile-view="record"] #helpPanel{display:none!important}
+html[data-layout="mobile"] body[data-mobile-view="mixer"] #arrPanel,
+html[data-layout="mobile"] body[data-mobile-view="mixer"] #tracksPanel,
+html[data-layout="mobile"] body[data-mobile-view="mixer"] #projectPanel,
+html[data-layout="mobile"] body[data-mobile-view="mixer"] #micPanel,
+html[data-layout="mobile"] body[data-mobile-view="mixer"] #helpPanel{display:none!important}
+html[data-layout="mobile"] body[data-mobile-view="settings"] #arrPanel,
+html[data-layout="mobile"] body[data-mobile-view="settings"] #tracksPanel,
+html[data-layout="mobile"] body[data-mobile-view="settings"] #mixerPanel{display:none!important}
+html[data-layout="mobile"] #toast{bottom:calc(var(--devicebar-h) + var(--mobilenav-h) + 34px + env(safe-area-inset-bottom,0px))!important}
+@media (orientation:landscape) and (max-height:520px){
+ html[data-layout="mobile"] .bigRecBtn{width:72px;height:72px;font-size:16px}
+ html[data-layout="mobile"] .siteTitle{font-size:23px!important}
+}
+/* 修復：播放設定 details 收合時不得殘留空框條（寬螢幕 absolute 定位會壓住下方專案標題） */
+.transport .adv:not([open]){display:none!important}
+.transport .volPanel[hidden]{display:none!important}
+
+/* ===== 電腦版 DAW 重做（只限 data-layout=desktop，不影響手機/平板） ===== */
+html[data-layout="desktop"]{overflow-x:hidden}
+html[data-layout="desktop"] body{overflow-x:hidden;padding-bottom:calc(var(--devicebar-h) + env(safe-area-inset-bottom,0px) + 18px)!important}
+html[data-layout="desktop"] .wrap{
+ display:grid!important;width:min(1760px,calc(100vw - 16px))!important;max-width:1760px!important;min-width:0!important;
+ grid-template-columns:clamp(216px,17vw,272px) minmax(0,1fr) clamp(272px,21vw,336px);
+ grid-template-rows:auto auto auto auto auto auto auto;gap:12px;
+ margin:8px auto calc(var(--devicebar-h) + 22px)!important;padding:14px!important;
+ background:#0a151a!important;border:1px solid #1e343b;border-radius:18px;align-items:start}
+html[data-layout="desktop"] .wrap>*{min-width:0;max-width:100%}
+html[data-layout="desktop"] .hero{grid-column:1/-1;grid-row:1;padding:2px 4px!important;min-height:56px}
+html[data-layout="desktop"] .siteTitle{font-size:26px!important;line-height:1.1}
+html[data-layout="desktop"] .siteSub{font-size:14px!important}
+html[data-layout="desktop"] .teamTabs{grid-column:1;grid-row:2;margin:0!important;align-self:stretch}
+html[data-layout="desktop"] .teamTab{flex:1 1 0;min-width:0;padding:10px 8px!important;font-size:16px}
+html[data-layout="desktop"] .transport{grid-column:2/-1;grid-row:2;position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+ max-width:none!important;margin:0!important;padding:10px 14px!important;border-radius:14px!important;z-index:40;align-self:stretch}
+html[data-layout="desktop"] #identityPanel{grid-column:1;grid-row:3}
+html[data-layout="desktop"] #arrPanel{grid-column:2;grid-row:3}
+html[data-layout="desktop"] #projectPanel{grid-column:3;grid-row:3}
+html[data-layout="desktop"] #helpPanel{grid-column:1;grid-row:4}
+html[data-layout="desktop"] #tracksPanel{grid-column:2;grid-row:4}
+html[data-layout="desktop"] #micPanel{grid-column:3;grid-row:4}
+html[data-layout="desktop"] #mixerPanel{grid-column:1/-1;grid-row:5}
+html[data-layout="desktop"] .wrap>p.hint{grid-column:1/-1;grid-row:6;margin:2px 0 0!important}
+html[data-layout="desktop"] .panel,html[data-layout="desktop"] #identityPanel,html[data-layout="desktop"] #arrPanel,html[data-layout="desktop"] #tracksPanel{
+ background:#0f1f26!important;border:1px solid #223b43!important;border-radius:14px!important;padding:12px 14px!important;margin:0!important;box-shadow:none!important}
+html[data-layout="desktop"] #mixerPanel,html[data-layout="desktop"] #projectPanel,html[data-layout="desktop"] #micPanel{padding:0 14px 12px!important}
+html[data-layout="desktop"] #mixerPanel>summary,html[data-layout="desktop"] #projectPanel>summary,html[data-layout="desktop"] #micPanel>summary{height:52px!important;min-height:52px!important;max-height:52px!important}
+html[data-layout="desktop"] .modeRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html[data-layout="desktop"] .modeBtn{min-width:0;padding:10px 6px!important;font-size:15px}
+html[data-layout="desktop"] .arrWrap{overflow-x:auto;overflow-y:hidden;max-width:100%}
+html[data-layout="desktop"] .track{display:grid!important;grid-template-columns:minmax(190px,240px) minmax(0,1fr);column-gap:14px;align-items:center;
+ padding:10px 2px!important;border-bottom:1px solid #1c2f36!important}
+html[data-layout="desktop"] .track .thead{grid-column:1;flex-wrap:wrap;min-width:0}
+html[data-layout="desktop"] .track .wavewrap{display:block!important;grid-column:2;margin:0!important;min-width:0}
+html[data-layout="desktop"] .track .tctl,html[data-layout="desktop"] .track .pendingInline,html[data-layout="desktop"] .track details.more{grid-column:1/-1;min-width:0}
+html[data-layout="desktop"] .wavewrap canvas{height:48px}
+html[data-layout="desktop"] .tname{width:auto;max-width:130px}
+html[data-layout="desktop"] .mixer{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
+html[data-layout="desktop"] .transport .adv,html[data-layout="desktop"] .transport .volPanel{
+ position:absolute!important;left:8px;right:8px;top:calc(100% + 6px)!important;bottom:auto!important;z-index:70;
+ max-height:min(46vh,420px);overflow-y:auto;background:#13262d!important;border:1px solid #2a4248;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+html[data-layout="desktop"] #cloudBar.accountMenu{top:76px;right:14px;z-index:80}
+html[data-layout="desktop"] .projMainRow{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-layout="desktop"] .projMenuBtn{min-width:0;padding:10px 4px;font-size:15px}
+
+/* ===== 平板版專屬重做（只限 data-layout=tablet） ===== */
+html[data-layout="tablet"]{overflow-x:hidden}
+html[data-layout="tablet"] body{overflow-x:hidden}
+html[data-layout="tablet"] .wrap{
+ display:grid!important;width:min(1199px,calc(100vw - 12px))!important;max-width:1199px!important;min-width:0!important;
+ grid-template-columns:clamp(196px,25vw,244px) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto auto;gap:10px;
+ margin:6px auto calc(var(--devicebar-h) + 20px)!important;padding:12px!important;
+ background:#0a151a!important;border:1px solid #1e343b;border-radius:18px;align-items:start}
+html[data-layout="tablet"] .wrap>*{min-width:0;max-width:100%}
+html[data-layout="tablet"] .hero{grid-column:1/-1;grid-row:1;padding:2px 4px!important;min-height:52px}
+html[data-layout="tablet"] .siteTitle{font-size:25px!important}
+html[data-layout="tablet"] .siteSub{font-size:14px!important}
+html[data-layout="tablet"] .teamTabs{grid-column:1;grid-row:2;margin:0!important;align-self:stretch}
+html[data-layout="tablet"] .teamTab{flex:1 1 0;min-width:0;padding:10px 6px!important;font-size:16px}
+html[data-layout="tablet"] .transport{grid-column:2;grid-row:2;position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+ max-width:none!important;margin:0!important;padding:10px 12px!important;border-radius:14px!important;z-index:40;align-self:stretch}
+html[data-layout="tablet"] #identityPanel{grid-column:1;grid-row:3}
+html[data-layout="tablet"] #arrPanel{grid-column:2;grid-row:3}
+html[data-layout="tablet"] #helpPanel{grid-column:1;grid-row:4}
+html[data-layout="tablet"] #tracksPanel{grid-column:2;grid-row:4}
+html[data-layout="tablet"] #mixerPanel{grid-column:1/-1;grid-row:5}
+html[data-layout="tablet"] .wrap>p.hint{grid-column:1/-1;grid-row:6;margin:2px 0 0!important}
+html[data-layout="tablet"] .panel,html[data-layout="tablet"] #identityPanel,html[data-layout="tablet"] #arrPanel,html[data-layout="tablet"] #tracksPanel{
+ background:#0f1f26!important;border:1px solid #223b43!important;border-radius:14px!important;padding:12px!important;margin:0!important;box-shadow:none!important}
+html[data-layout="tablet"] #mixerPanel{padding:0 12px 12px!important}
+html[data-layout="tablet"] #mixerPanel>summary{height:52px!important;min-height:52px!important;max-height:52px!important}
+html[data-layout="tablet"] .modeRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html[data-layout="tablet"] .modeBtn{min-width:0;padding:10px 4px!important;font-size:15px}
+html[data-layout="tablet"] .arrWrap{overflow-x:auto;overflow-y:hidden;max-width:100%}
+html[data-layout="tablet"] .track{display:block!important;padding:10px 2px!important;border-bottom:1px solid #1c2f36!important}
+html[data-layout="tablet"] .track .thead{flex-wrap:wrap;min-width:0}
+html[data-layout="tablet"] .track .wavewrap{display:block!important;margin:8px 0 0!important;min-width:0}
+html[data-layout="tablet"] .wavewrap canvas{height:44px}
+html[data-layout="tablet"] .tname{width:auto;max-width:150px}
+html[data-layout="tablet"] .mixer{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+html[data-layout="tablet"] .transport .adv,html[data-layout="tablet"] .transport .volPanel{
+ position:absolute!important;left:8px;right:8px;top:calc(100% + 6px)!important;bottom:auto!important;z-index:70;
+ max-height:min(46vh,420px);overflow-y:auto;background:#13262d!important;border:1px solid #2a4248;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+html[data-layout="tablet"] #cloudBar.accountMenu{top:72px;right:12px;z-index:88}
+/* 平板直向：單欄專屬排列，不硬擠雙欄 */
+@media (orientation:portrait){
+ html[data-layout="tablet"] .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto auto auto}
+ html[data-layout="tablet"] .hero{grid-column:1;grid-row:1}
+ html[data-layout="tablet"] .teamTabs{grid-column:1;grid-row:2}
+ html[data-layout="tablet"] .transport{grid-column:1;grid-row:3;position:sticky!important;top:6px;z-index:50}
+ html[data-layout="tablet"] #identityPanel{grid-column:1;grid-row:4}
+ html[data-layout="tablet"] #arrPanel{grid-column:1;grid-row:5}
+ html[data-layout="tablet"] #tracksPanel{grid-column:1;grid-row:6}
+ html[data-layout="tablet"] #mixerPanel{grid-column:1;grid-row:7}
+ html[data-layout="tablet"] #helpPanel{grid-column:1;grid-row:8}
+ html[data-layout="tablet"] .wrap>p.hint{grid-column:1;grid-row:9}
+ html[data-layout="tablet"] .deviceBar{grid-column:1;grid-row:10}
+ html[data-layout="tablet"] .modeRow{grid-template-columns:1fr 1fr}
+}
+
+/* ===== 專案／麥克風：直接展開固定右欄（取消下拉 details 與平板抽屜） ===== */
+.rightRail{display:flex;flex-direction:column;gap:12px;min-width:0}
+#projectPanel,#micPanel{display:block!important;position:static!important;transform:none!important;width:auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
+#projectPanel>.panelTitle,#micPanel>.panelTitle{display:flex;align-items:center;min-height:52px;margin:0;font-size:18px;font-weight:900;line-height:1.3}
+/* 電腦版：右欄固定在第 3 欄，捲動時黏住 */
+html[data-layout="desktop"] .rightRail{grid-column:3;grid-row:3/5;align-self:start;position:sticky;top:10px;max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+html[data-layout="desktop"] #projectPanel,html[data-layout="desktop"] #micPanel{grid-column:auto;grid-row:auto}
+/* 平板版：三欄，專案／麥克風直接展開在固定右欄，不再滑出抽屜 */
+html[data-layout="tablet"] .wrap{grid-template-columns:clamp(184px,22vw,228px) minmax(0,1fr) clamp(280px,30vw,324px)}
+html[data-layout="tablet"] .transport{grid-column:2/-1;grid-row:2}
+html[data-layout="tablet"] #identityPanel{grid-column:1;grid-row:3}
+html[data-layout="tablet"] #arrPanel{grid-column:2;grid-row:3}
+html[data-layout="tablet"] #helpPanel{grid-column:1;grid-row:4}
+html[data-layout="tablet"] #tracksPanel{grid-column:2;grid-row:4}
+html[data-layout="tablet"] .rightRail{grid-column:3;grid-row:3/5;align-self:start;position:sticky;top:10px;max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+html[data-layout="tablet"] #projectPanel,html[data-layout="tablet"] #micPanel{background:#0f1f26!important;border:1px solid #223b43!important;border-radius:14px!important;padding:0 12px 12px!important;margin:0!important;box-shadow:none!important}
+html[data-layout="tablet"] #mixerPanel{grid-column:1/-1;grid-row:5}
+html[data-layout="tablet"] .wrap>p.hint{grid-column:1/-1;grid-row:6}
+html[data-layout="tablet"] .deviceBar{grid-column:1/-1;grid-row:7}
+/* 平板直向：主區＋固定右欄兩欄，右欄仍直接展開 */
+@media (orientation:portrait){
+ html[data-layout="tablet"] .wrap{grid-template-columns:minmax(0,1fr) clamp(272px,38vw,320px);grid-template-rows:auto auto auto auto auto auto auto auto auto}
+ html[data-layout="tablet"] .hero{grid-column:1/-1;grid-row:1}
+ html[data-layout="tablet"] .teamTabs{grid-column:1;grid-row:2}
+ html[data-layout="tablet"] #identityPanel{grid-column:2;grid-row:2}
+ html[data-layout="tablet"] .transport{grid-column:1;grid-row:3;position:relative!important;top:auto}
+ html[data-layout="tablet"] .rightRail{grid-column:2;grid-row:3/7}
+ html[data-layout="tablet"] #arrPanel{grid-column:1;grid-row:4}
+ html[data-layout="tablet"] #tracksPanel{grid-column:1;grid-row:5}
+ html[data-layout="tablet"] #helpPanel{grid-column:1;grid-row:6}
+ html[data-layout="tablet"] #mixerPanel{grid-column:1/-1;grid-row:7}
+ html[data-layout="tablet"] .wrap>p.hint{grid-column:1/-1;grid-row:8}
+ html[data-layout="tablet"] .deviceBar{grid-column:1/-1;grid-row:9}
+}
+/* 手機版：右欄容器透明化，專案／麥克風照原本順序直接展開 */
+html[data-layout="mobile"] .rightRail{display:contents}
+html[data-layout="mobile"] #projectPanel>.panelTitle,html[data-layout="mobile"] #micPanel>.panelTitle{border-top:1px solid #26393e}
+
+/* ===== 電腦版：專案管理＋麥克風改放使用說明下方（左欄），取消右側欄 ===== */
+html[data-layout="desktop"] .wrap{
+ grid-template-columns:clamp(284px,26vw,360px) minmax(0,1fr);
+ grid-template-rows:auto auto auto repeat(20,auto) auto auto auto}
+html[data-layout="desktop"] .transport{grid-column:2;grid-row:2}
+html[data-layout="desktop"] #identityPanel{grid-column:1;grid-row:3}
+html[data-layout="desktop"] #arrPanel{grid-column:2;grid-row:3}
+html[data-layout="desktop"] #helpPanel{grid-column:1;grid-row:4;align-self:start}
+html[data-layout="desktop"] .rightRail{grid-column:1;grid-row:5;align-self:start;position:static;top:auto;max-height:none;overflow:visible;padding-right:0}
+html[data-layout="desktop"] #tracksPanel{grid-column:2;grid-row:4/24;align-self:start}
+html[data-layout="desktop"] #mixerPanel{grid-column:1/-1;grid-row:24}
+html[data-layout="desktop"] .wrap>p.hint{grid-column:1/-1;grid-row:25}
+html[data-layout="desktop"] .deviceBar{grid-column:1/-1;grid-row:26}
+html[data-layout="desktop"] .wrap{row-gap:0;column-gap:14px}
+html[data-layout="desktop"] .hero,html[data-layout="desktop"] .teamTabs,html[data-layout="desktop"] .transport,html[data-layout="desktop"] #identityPanel,html[data-layout="desktop"] #arrPanel,html[data-layout="desktop"] #helpPanel{margin-bottom:12px!important}
+html[data-layout="desktop"] #mixerPanel{margin-top:12px!important}
+html[data-layout="desktop"] .wrap>p.hint{margin-top:12px!important}
+/* 平板版：專案／麥克風直接展開，不要下拉、不要抽屜 */
+html[data-layout="tablet"] #projectPanel>summary,html[data-layout="tablet"] #micPanel>summary{cursor:default!important;pointer-events:none}
+html[data-layout="tablet"] #projectPanel>summary::after,html[data-layout="tablet"] #micPanel>summary::after{display:none!important;content:none!important}
+/* 專案／麥克風選單與使用說明同寬滿欄 */
+.rightRail{width:100%;align-items:stretch;justify-self:stretch}
+#helpPanel,#projectPanel,#micPanel{width:100%!important;max-width:100%!important;box-sizing:border-box;justify-self:stretch;align-self:stretch}
+#projectPanel>summary,#micPanel>summary{width:100%!important;box-sizing:border-box}
+
+/* ===== 平板版：專案／麥克風隱藏抽屜（點開滑出）；電腦版維持使用說明下方下拉 ===== */
+.tabletDrawerToggle,.tabletDrawerBackdrop,.tabletDrawerClose{display:none}
+html[data-layout="tablet"] .wrap{grid-template-columns:clamp(184px,22vw,228px) minmax(0,1fr)}
+html[data-layout="tablet"] .transport{grid-column:2;grid-row:2}
+html[data-layout="tablet"] .tabletDrawerToggle{
+ display:flex;align-items:center;gap:6px;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:96;
+ min-height:44px;padding:10px 16px;border:1px solid #3b2f6b;border-radius:99px;cursor:pointer;
+ background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:15px;font-weight:800;
+ box-shadow:0 10px 28px rgba(0,0,0,.5)}
+html[data-layout="tablet"] .tabletDrawerBackdrop{
+ display:block;position:fixed;inset:0;z-index:94;background:rgba(2,8,11,.62);
+ opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s}
+html[data-layout="tablet"].tablet-drawer-open .tabletDrawerBackdrop{opacity:1;visibility:visible}
+html[data-layout="tablet"] .rightRail{
+ position:fixed!important;top:0;right:0;bottom:0;z-index:95;
+ width:min(364px,88vw)!important;max-width:88vw;height:100dvh;max-height:100dvh;
+ margin:0!important;padding:14px 14px calc(18px + env(safe-area-inset-bottom))!important;
+ overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ background:#0b1a21;border-left:1px solid #2a4248;box-shadow:-18px 0 44px rgba(0,0,0,.55);
+ transform:translateX(calc(100% + 24px));visibility:hidden;
+ transition:transform .28s ease,visibility .28s}
+html[data-layout="tablet"].tablet-drawer-open .rightRail{transform:translateX(0);visibility:visible}
+html[data-layout="tablet"] .tabletDrawerClose{
+ display:flex;align-items:center;justify-content:center;align-self:flex-end;
+ width:40px;height:40px;border:1px solid #2a4248;border-radius:50%;cursor:pointer;
+ background:#13262d;color:#e8f4f6;font-size:20px;line-height:1}
+@media (orientation:portrait){
+ html[data-layout="tablet"] .wrap{grid-template-columns:minmax(0,1fr)}
+ html[data-layout="tablet"] .hero,html[data-layout="tablet"] .teamTabs,html[data-layout="tablet"] #identityPanel,
+ html[data-layout="tablet"] .transport,html[data-layout="tablet"] #arrPanel,html[data-layout="tablet"] #tracksPanel,
+ html[data-layout="tablet"] #helpPanel,html[data-layout="tablet"] #mixerPanel,
+ html[data-layout="tablet"] .wrap>p.hint,html[data-layout="tablet"] .deviceBar{grid-column:1}
+ html[data-layout="tablet"] .teamTabs{grid-row:2}
+ html[data-layout="tablet"] .transport{grid-row:3}
+ html[data-layout="tablet"] #identityPanel{grid-row:4}
+ html[data-layout="tablet"] #arrPanel{grid-row:5}
+ html[data-layout="tablet"] #tracksPanel{grid-row:6}
+ html[data-layout="tablet"] #mixerPanel{grid-row:7}
+ html[data-layout="tablet"] #helpPanel{grid-row:8}
+ html[data-layout="tablet"] .wrap>p.hint{grid-row:9}
+ html[data-layout="tablet"] .deviceBar{grid-row:10}
+}
 </style>
 </head>
 <body>
@@ -678,12 +1023,11 @@ details.panel[open]>summary::after{
   <details class="panel" id="helpPanel">
     <summary>使用說明</summary>
     <ol>
-      <li>戴耳機，登入 Google，身分依信箱自動辨識。</li>
-      <li>練習模式聽別人；錄音模式在自己那軌按紅色錄音。</li>
-      <li>預備拍結束開唱，唱完按停止。</li>
-      <li>錄完就在自己那軌試聽，按「提交新版」自動上傳雲端，舊版保留。</li>
-      <li>對不齊就拖波形或調 offset。</li>
-      <li>雲端專案登入後自動掃描，點「下載開啟」接力。</li>
+      <li>戴耳機，點右上角登入，會自動到你的團，再選歌就好。</li>
+      <li>練習模式按播放聽大家唱；S 只聽一人，M 不聽。</li>
+      <li>錄音模式按自己那軌的紅鈕，預備拍完開唱。</li>
+      <li>錄完先聽，OK 按「提交新版」自動傳雲端。</li>
+      <li>對不齊拖波形；成品在「匯出 → 混音 WAV」。</li>
     </ol>
   </details>
   <script>document.getElementById("helpPanel").open=false;</script>
@@ -753,7 +1097,9 @@ details.panel[open]>summary::after{
     <div class="progress"><i id="progBar"></i></div>
   </div>
 
-  <!-- project -->
+  <!-- project / mic: 電腦版下拉收合（使用說明下方）；平板版隱藏抽屜點開滑出 -->
+  <aside class="rightRail" id="rightRail" aria-label="專案與麥克風">
+  <button type="button" class="tabletDrawerClose" id="tabletDrawerClose" aria-label="關閉專案與麥克風抽屜">✕</button>
   <details class="panel" id="projectPanel">
     <summary>專案儲存與管理</summary>
     <p class="sub">自動存本機並同步雲端。</p>
@@ -792,7 +1138,6 @@ details.panel[open]>summary::after{
     <p class="hint" id="cloudStatus">不要兩人同時改同一首歌。</p>
   </details>
 
-  <!-- mic -->
   <details class="panel" id="micPanel"><summary>麥克風與監聽</summary>
     <p class="sub"><span class="warn">請戴耳機</span>。電平衝到 70～85% 最剛好，削波亮燈就調低放大。</p>
     <div class="row">
@@ -818,9 +1163,8 @@ details.panel[open]>summary::after{
       <label class="switch"><input type="checkbox" id="autoGain"> 自動增益</label>
     </div>
     <p class="hint" id="micStatus">尚未開啟麥克風。</p>
-  
-
   </details>
+  </aside>
   <section class="panel" id="arrPanel">
     <div class="row arrHead"><h2>音軌總覽</h2><span class="spacer"></span><span class="arrCount" id="arrCount"></span><button type="button" class="btn" id="btnScanNow" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span id="btnScanNowLabel">立即掃描</span></button></div>
     <div class="row"><label class="arrZoom">放大 <input type="range" id="arrZoom" min="0" max="100" step="1" value="0" aria-label="時間軸放大"><span class="status" id="arrZoomVal">整段</span></label>
@@ -857,7 +1201,18 @@ details.panel[open]>summary::after{
   </details>
 
   <p class="hint" style="text-align:center;margin-top:18px">FurSound Rhythm · 獸出有音人聲樂團 — 敬祝 我們還有音樂</p>
+  <nav class="deviceBar" id="deviceBar" aria-label="版型切換（再按一次目前版型回到自動）"><button type="button" data-layout-btn="mobile" aria-pressed="false">手機版</button><span class="sep" aria-hidden="true">·</span><button type="button" data-layout-btn="tablet" aria-pressed="false">平板版</button><span class="sep" aria-hidden="true">·</span><button type="button" data-layout-btn="desktop" aria-pressed="false">電腦版</button></nav>
 </div>
+<div class="tabletDrawerBackdrop" id="tabletDrawerBackdrop" aria-hidden="true"></div>
+<button type="button" class="tabletDrawerToggle" id="tabletDrawerToggle" aria-expanded="false" aria-controls="rightRail">⚙ 專案・麥克風</button>
+<nav class="mobileNav" id="mobileNav" aria-label="手機版導覽">
+  <button type="button" data-view="project" class="active">專案</button>
+  <button type="button" data-view="tracks">音軌</button>
+  <button type="button" data-view="record">● 錄音</button>
+  <button type="button" data-view="mixer">混音</button>
+  <button type="button" data-view="settings">設定</button>
+</nav>
+<button type="button" class="bigRecBtn" id="bigRecBtn" aria-label="開始或停止錄音">錄音</button>
 <div class="modalOverlay" id="cloudOpenModal" hidden role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
   <div class="modalCard">
     <h3 id="cloudModalTitle">本機已有同名專案</h3>
@@ -1625,7 +1980,7 @@ function renderTracks(){
       '<span class="tstatus">'+(pend?("✓ 已錄 "+fmtTime(pend.duration)+" 待提交"):t.hasAudio?"已錄製":"未錄音")+'</span></div>'+
       (t.hasAudio?cloudChipHtml(t):"")+
       '<span class="spacer"></span>'+
-      '<button class="chip iconChip muteBtn '+(t.muted?"on-m":"")+'" data-act="mute" title="靜音（個人監聽）" aria-label="靜音"><span class="icSpeaker">'+ICONS.speaker+'</span><span class="icMuted">'+ICONS.mute+'</span></button>'+
+      '<button class="chip iconChip muteBtn '+(t.muted?"on-m":"")+'" data-act="mute" title="靜音 M（個人監聽）" aria-label="靜音 M" aria-pressed="'+(!!t.muted)+'">M</button>'+
       '<button class="chip iconChip soloBtn '+(t.solo?"on-s":"")+'" data-act="solo" title="獨奏（個人監聽）" aria-label="獨奏">S</button>'+
       (((uiMode==="record"&&canRecordIdentity(identity,project.team,t))||(playback&&playback.recording&&playback.recTrackId===t.id))?'<button class="chip iconChip recBtn '+((playback&&playback.recTrackId===t.id)?"on-r":"")+'" data-act="rec" title="'+((playback&&playback.recTrackId===t.id)?"停止錄音":"錄這一軌")+'" aria-label="錄音">'+ICONS.mic+'</button>':"")+
       '<button class="chip iconChip moreBtn" data-act="more" title="更多操作" aria-label="更多操作">⋯</button>'+
@@ -1670,7 +2025,7 @@ function bindTrack(el,t){
       const act=btn.dataset.act;
       if(act==="more"){const d=el.querySelector("details.more");const willOpen=!d.open;document.querySelectorAll("#trackList details.more").forEach(x=>x.open=false);d.open=willOpen;}
       else if(act==="rec"){if(playback&&playback.recording&&playback.recTrackId===t.id)stopAll();else if(playback&&playback.recording){toast("正在錄音，先按停止");}else startRecording(t);}
-      else if(act==="mute"){t.muted=!t.muted;btn.classList.toggle("on-m",t.muted);applyLiveMix();persistMonitor();drawArrangement(seekSec);}
+      else if(act==="mute"){t.muted=!t.muted;btn.classList.toggle("on-m",t.muted);btn.setAttribute("aria-pressed",String(!!t.muted));applyLiveMix();persistMonitor();renderMixer();drawArrangement(seekSec);}
       else if(act==="solo"){t.solo=!t.solo;btn.classList.toggle("on-s",t.solo);el.classList.toggle("soloed",t.solo);applyLiveMix();persistMonitor();drawArrangement(seekSec);}
       else if(act==="upload"){
         if(t.type==="reference"){if(!isAdmin()){toast("參考音軌只能由管理者匯入。");return;}}
@@ -3231,16 +3586,17 @@ function applyUiPrefs(){
 }
 function bindUiPrefs(){
   const map={helpPanel:"helpOpen",projectPanel:"projectOpen",mixerPanel:"mixerOpen",micPanel:"micOpen",advTransport:"advOpen"};
-  for(const id in map){const el=$(id);if(el)el.addEventListener("toggle",()=>{if(uiPrefsLoaded)saveUiPref(map[id],el.open);});}
+  for(const id in map){const el=$(id);if(el)el.addEventListener("toggle",()=>{if(uiPrefsLoaded&&!(document.documentElement.dataset.layout==="tablet"&&(id==="projectPanel"||id==="micPanel")))saveUiPref(map[id],el.open);});}
 }
 function reorderLayout(){
   const wrap=document.querySelector(".wrap");if(!wrap)return;
   const hero=wrap.querySelector(".hero"),tabs=wrap.querySelector(".teamTabs");
   const order=[hero,$("cloudBar"),$("helpPanel"),tabs,$("identityPanel"),
-    wrap.querySelector(".transport"),$("arrPanel"),$("tracksPanel"),$("micPanel"),
-    $("mixerPanel"),$("projectPanel")];
+    wrap.querySelector(".transport"),$("arrPanel"),$("tracksPanel"),$("rightRail"),
+    $("mixerPanel")];
   for(const el of order)if(el)wrap.appendChild(el);
   const foot=wrap.querySelector("p.hint[style*='text-align:center']");if(foot)wrap.appendChild(foot);
+  const deviceBar=$("deviceBar");if(deviceBar)wrap.appendChild(deviceBar); /* 版型文字連結固定在頁尾文字下方 */
 }
 /* ================= events & init ================= */
 function bindEvents(){
@@ -3307,8 +3663,10 @@ function bindEvents(){
     drawArrangement(seekSec).then(()=>{wrap.scrollLeft=0;drawArrangement(seekSec);});
   });
   $("arrWrap").addEventListener("scroll",()=>{if(!playback)drawArrangement(seekSec);},{passive:true});
-  $("arrangement").addEventListener("pointerdown",e=>{arrDragging=true;arrangementSeekFromEvent(e);});
-  $("arrangement").addEventListener("pointermove",e=>{if(arrDragging)arrangementSeekFromEvent(e);});
+  $("arrangement").addEventListener("pointerdown",e=>{arrDragging=true;e.preventDefault();arrangementSeekFromEvent(e);});
+  $("arrangement").addEventListener("pointermove",e=>{if(arrDragging){e.preventDefault();arrangementSeekFromEvent(e);}});
+  $("arrangement").addEventListener("touchmove",e=>{if(arrDragging)e.preventDefault();},{passive:false});
+  $("arrWrap").addEventListener("touchmove",e=>{if(arrDragging)e.preventDefault();},{passive:false});
   window.addEventListener("pointerup",()=>{
     if(arrDragging&&playback&&!playback.recording)startPlayback({startSec:seekSec});
     arrDragging=false;});
@@ -3442,6 +3800,99 @@ async function init(){
 }
 init();
 if(window.matchMedia("(max-width:640px)").matches){const a=$("advTransport");if(a)a.removeAttribute("open");}
+</script>
+<script>
+/* ===== 三端試作控制：只切版型，不重置 AudioContext／錄音引擎／專案資料 ===== */
+(function(){
+  var KEY='fursound-layout-mode';
+  function autoLayout(){var w=window.innerWidth;return w<=767?'mobile':(w<=1199?'tablet':'desktop');}
+  function stored(){try{var m=localStorage.getItem(KEY);return (m==='mobile'||m==='tablet'||m==='desktop')?m:null;}catch(e){return null;}}
+  function paint(){
+    var layout=document.documentElement.dataset.layout, mode=document.documentElement.dataset.layoutMode;
+    document.querySelectorAll('[data-layout-btn]').forEach(function(b){
+      var on=b.dataset.layoutBtn===layout;
+      b.classList.toggle('active',on);b.classList.toggle('auto',on&&mode==='auto');
+      b.setAttribute('aria-pressed',on?'true':'false');
+      b.title=on?'':'切換到'+b.textContent.trim();
+    });
+    var mixer=document.getElementById('mixerPanel');
+    if(mixer&&(layout==='desktop'||layout==='tablet'))mixer.open=true;
+    if(layout==='tablet'){['projectPanel','micPanel'].forEach(function(id){var el=document.getElementById(id);if(el)el.open=true;});} /* 平板直接展開 */
+    if(typeof drawArrangement==='function'){try{drawArrangement(typeof seekSec!=='undefined'?seekSec:0);}catch(e){}}
+  }
+  var prevLayout=null;
+  function apply(layout,mode){
+    if(prevLayout==='tablet'&&layout!=='tablet'){ /* 離開平板：還原電腦版下拉的收合偏好 */
+      var prefs={};try{prefs=JSON.parse(localStorage.getItem('fursound.uiPrefs.v1')||'{}')||{};}catch(e){}
+      [['projectPanel','projectOpen'],['micPanel','micOpen']].forEach(function(pair){var el=document.getElementById(pair[0]);if(el)el.open=(typeof prefs[pair[1]]==='boolean'?prefs[pair[1]]:false);});
+    }
+    prevLayout=layout;
+    if(layout!=='tablet'){document.documentElement.classList.remove('tablet-drawer-open');var dt=document.getElementById('tabletDrawerToggle');if(dt)dt.setAttribute('aria-expanded','false');}
+    document.documentElement.dataset.layout=layout;document.documentElement.dataset.layoutMode=mode;paint();
+  }
+  document.querySelectorAll('[data-layout-btn]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var want=b.dataset.layoutBtn, cur=document.documentElement.dataset.layout, mode=document.documentElement.dataset.layoutMode;
+      if(want===cur&&mode==='manual'){try{localStorage.removeItem(KEY);}catch(e){}apply(autoLayout(),'auto');if(typeof toast==='function')toast('已回到自動模式');return;}
+      try{localStorage.setItem(KEY,want);}catch(e){}
+      apply(want,'manual');
+    });
+  });
+  var resizeTimer=null;
+  function onResize(){clearTimeout(resizeTimer);resizeTimer=setTimeout(function(){
+    if(document.documentElement.dataset.layoutMode==='auto')apply(autoLayout(),'auto'); /* 手動選擇不被覆蓋 */
+    else paint();
+  },120);}
+  window.addEventListener('resize',onResize);
+  window.addEventListener('orientationchange',onResize);
+  /* 手機底部導覽 */
+  document.body.dataset.mobileView='project';
+  document.querySelectorAll('#mobileNav button').forEach(function(b){
+    b.addEventListener('click',function(){
+      var v=b.dataset.view;document.body.dataset.mobileView=v;
+      document.querySelectorAll('#mobileNav button').forEach(function(x){x.classList.toggle('active',x===b);});
+      if(v==='mixer'){var m=document.getElementById('mixerPanel');if(m)m.open=true;}
+      if(v==='record'){var mr=document.getElementById('modeRecord');if(mr&&!mr.classList.contains('active'))mr.click();}
+      if(v==='settings'){var hp=document.getElementById('helpPanel');if(hp)hp.open=true;}
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  });
+  /* 手機大錄音鈕：錄自己那軌／停止（沿用原錄音流程） */
+  var big=document.getElementById('bigRecBtn');
+  function syncBig(){var rec=document.getElementById('recState');var live=rec&&!rec.hidden;big.classList.toggle('live',!!live);big.textContent=live?'停止':'錄音';}
+  if(big){
+    big.addEventListener('click',function(){
+      var rec=document.getElementById('recState');
+      if(rec&&!rec.hidden){var stop=document.getElementById('btnRecStop');if(stop)stop.click();return;}
+      var mr=document.getElementById('modeRecord');if(mr&&!mr.classList.contains('active'))mr.click();
+      setTimeout(function(){
+        var btn=document.querySelector('#trackList .recBtn');
+        if(btn)btn.click();else if(typeof toast==='function')toast('請先登入，身分辨識後才能錄自己那軌');
+      },60);
+    });
+    var recEl=document.getElementById('recState');
+    if(recEl&&window.MutationObserver)new MutationObserver(syncBig).observe(recEl,{attributes:true,attributeFilter:['hidden']});
+    syncBig();
+  }
+
+  /* 平板抽屜：專案／麥克風隱藏，點按鈕滑出；離開平板自動關閉 */
+  var drawerToggle=document.getElementById('tabletDrawerToggle');
+  var drawerClose=document.getElementById('tabletDrawerClose');
+  var drawerBackdrop=document.getElementById('tabletDrawerBackdrop');
+  function setTabletDrawer(open){
+    var on=!!open&&document.documentElement.dataset.layout==='tablet';
+    document.documentElement.classList.toggle('tablet-drawer-open',on);
+    if(drawerToggle)drawerToggle.setAttribute('aria-expanded',on?'true':'false');
+  }
+  if(drawerToggle)drawerToggle.addEventListener('click',function(){
+    setTabletDrawer(!document.documentElement.classList.contains('tablet-drawer-open'));
+  });
+  if(drawerClose)drawerClose.addEventListener('click',function(){setTabletDrawer(false);});
+  if(drawerBackdrop)drawerBackdrop.addEventListener('click',function(){setTabletDrawer(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')setTabletDrawer(false);});
+  /* 初始：手動優先，否則自動 */
+  var m=stored();apply(m||autoLayout(),m?'manual':'auto');
+})();
 </script>
 </body>
 </html>
