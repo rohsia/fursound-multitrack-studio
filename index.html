@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>/* 三端試作：先決定版型避免閃爍；手動選擇存 localStorage，自動依寬度 */
-(function(){try{var m=localStorage.getItem('fursound-layout-mode');var w=window.innerWidth;var auto=w<=767?'mobile':(w<=1199?'tablet':'desktop');var manual=(m==='mobile'||m==='tablet'||m==='desktop');document.documentElement.dataset.layout=manual?m:auto;document.documentElement.dataset.layoutMode=manual?'manual':'auto';}catch(e){document.documentElement.dataset.layout=window.innerWidth<=767?'mobile':(window.innerWidth<=1199?'tablet':'desktop');document.documentElement.dataset.layoutMode='auto';}})();
+(function(){function fontScale(){var w=window.innerWidth||360,d=window.devicePixelRatio||1;var s=1;if(d>=3)s=1.28;else if(d>=2.5)s=1.18;else if(d>=2)s=1.08;else if(d>=1.5)s=1.03;if(w>=430)s*=1.05;else if(w<360)s*=0.96;s=Math.max(1,Math.min(1.35,s));document.documentElement.style.setProperty('--mobile-font-scale',s.toFixed(3));document.documentElement.dataset.dpr=String(d);document.documentElement.dataset.fontScale=s.toFixed(3);return s;}window.__fursoundFontScale=fontScale;fontScale();try{var m=localStorage.getItem('fursound-layout-mode');var w=window.innerWidth;var auto=w<=767?'mobile':(w<=1199?'tablet':'desktop');var manual=(m==='mobile'||m==='tablet'||m==='desktop');document.documentElement.dataset.layout=manual?m:auto;document.documentElement.dataset.layoutMode=manual?'manual':'auto';}catch(e){document.documentElement.dataset.layout=window.innerWidth<=767?'mobile':(window.innerWidth<=1199?'tablet':'desktop');document.documentElement.dataset.layoutMode='auto';}})();
 </script>
 <style>
 :root{
@@ -1251,6 +1251,22 @@ html[data-layout="mobile"] img,html[data-layout="mobile"] canvas,html[data-layou
  html[data-layout="mobile"] .volBtn{font-size:21px!important}
  html[data-layout="mobile"] .mobileNav button{font-size:22px!important}
 }
+
+/* ===== DPI 自動字體縮放（2026-12-31：依 devicePixelRatio 與螢幕寬度） ===== */
+:root{--mobile-font-scale:1}
+html[data-layout="mobile"] body{font-size:calc(23px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .siteTitle{font-size:calc(44px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .siteSub,html[data-layout="mobile"] .fieldLabel,html[data-layout="mobile"] #helpPanel li{font-size:calc(23px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .syncPill,html[data-layout="mobile"] #identityStatus,html[data-layout="mobile"] .panel .sub,html[data-layout="mobile"] .hint,html[data-layout="mobile"] .status,html[data-layout="mobile"] .cpMeta,html[data-layout="mobile"] .tdur,html[data-layout="mobile"] .cloudEmpty,html[data-layout="mobile"] .cloudErr,html[data-layout="mobile"] .tstatus,html[data-layout="mobile"] .pendSub,html[data-layout="mobile"] .pendWarn,html[data-layout="mobile"] .sname,html[data-layout="mobile"] .spart,html[data-layout="mobile"] .sval,html[data-layout="mobile"] .legend span,html[data-layout="mobile"] .deviceBar button,html[data-layout="mobile"] .deviceBar .sep,html[data-layout="mobile"] .wrap>p.hint,html[data-layout="mobile"] .arrCount,html[data-layout="mobile"] .recState{font-size:calc(21px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .teamTab{font-size:calc(25px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .modeBtn,html[data-layout="mobile"] .btn,html[data-layout="mobile"] .tbtn,html[data-layout="mobile"] .projMenuBtn,html[data-layout="mobile"] .songField select,html[data-layout="mobile"] #projList,html[data-layout="mobile"] #identitySelect,html[data-layout="mobile"] .cloudProj .cpPick select,html[data-layout="mobile"] .pendTitle,html[data-layout="mobile"] .chip.iconChip{font-size:calc(24px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .identityChip,html[data-layout="mobile"] .tname,html[data-layout="mobile"] #helpPanel summary,html[data-layout="mobile"] .gainVal{font-size:calc(26px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .clock,html[data-layout="mobile"] .panel h2,html[data-layout="mobile"] #arrPanel h2,html[data-layout="mobile"] #tracksPanel h2,html[data-layout="mobile"] details.panel>summary,html[data-layout="mobile"] #projectPanel>.panelTitle,html[data-layout="mobile"] #micPanel>.panelTitle,html[data-layout="mobile"] .cloudBarTitle,html[data-layout="mobile"] .modalCard h3{font-size:calc(28px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] input,html[data-layout="mobile"] select,html[data-layout="mobile"] textarea,html[data-layout="mobile"] #projectPanel .projNameRow .txt,html[data-layout="mobile"] .projMenu .btn,html[data-layout="mobile"] .tpart,html[data-layout="mobile"] .ownSuffix,html[data-layout="mobile"] .track details.more>summary,html[data-layout="mobile"] .transport details.adv summary{font-size:calc(23px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .chip,html[data-layout="mobile"] .field,html[data-layout="mobile"] .switch,html[data-layout="mobile"] .ctl,html[data-layout="mobile"] .volBtn,html[data-layout="mobile"] .mobileNav button,html[data-layout="mobile"] .modalCard p{font-size:calc(22px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .cloudProj .cpName{font-size:calc(25px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .levelPct{font-size:calc(30px*var(--mobile-font-scale))!important}
+@media (max-width:430px){html[data-layout="mobile"] body{font-size:calc(22px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .siteTitle{font-size:calc(42px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .teamTab{font-size:calc(24px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .modeBtn{font-size:calc(23px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .clock{font-size:calc(26px*var(--mobile-font-scale))!important}}
 </style>
 </head>
 <body>
@@ -4171,11 +4187,13 @@ if(window.matchMedia("(max-width:640px)").matches){const a=$("advTransport");if(
   });
   var resizeTimer=null;
   function onResize(){clearTimeout(resizeTimer);resizeTimer=setTimeout(function(){
+    if(window.__fursoundFontScale)window.__fursoundFontScale(); /* DPI/寬度改變時重算字體縮放 */
     if(document.documentElement.dataset.layoutMode==='auto')apply(autoLayout(),'auto'); /* 手動選擇不被覆蓋 */
     else paint();
   },120);}
   window.addEventListener('resize',onResize);
   window.addEventListener('orientationchange',onResize);
+  try{var dprQuery=window.matchMedia('(resolution: '+(window.devicePixelRatio||1)+'dppx)');var onDpr=function(){onResize();};if(dprQuery.addEventListener)dprQuery.addEventListener('change',onDpr);else if(dprQuery.addListener)dprQuery.addListener(onDpr);}catch(e){}
   /* 手機底部導覽 */
   document.body.dataset.mobileView='project';
   document.querySelectorAll('#mobileNav button').forEach(function(b){
