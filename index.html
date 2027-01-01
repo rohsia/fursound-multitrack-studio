@@ -1272,7 +1272,11 @@ html[data-layout="mobile"] .levelPct{font-size:calc(30px*var(--mobile-font-scale
 /* 副團共用帳號：點頭像切換身分 */
 #subSharedWrap{margin-top:12px}
 #subSharedWrap[hidden]{display:none!important}
-.subSharedTitle{font-weight:900;margin-bottom:10px}
+.subSharedTitle{font-weight:900;margin-bottom:10px;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:left;cursor:pointer;width:100%}
+#subSharedArrow{display:none}
+html[data-layout="mobile"] #subSharedArrow{display:inline}
+html[data-layout="mobile"] #subSharedWrap.collapsed .subAvatarGrid{display:none}
+html[data-layout="mobile"] .subAvatarBtn{padding:8px 4px}
 .subAvatarGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .subAvatarBtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-width:0;overflow:hidden;border-radius:18px;border:2px solid var(--line,#2a4248);background:var(--panel2,#13262b);color:inherit;cursor:pointer;font:inherit}
 .subAvatarBtn.active{border-color:#2dd4bf;box-shadow:0 0 0 2px rgba(45,212,191,.35)}
@@ -1324,7 +1328,7 @@ html[data-layout="mobile"] .levelPct{font-size:calc(30px*var(--mobile-font-scale
   <span class="status" id="identityStatus">尚未登入，請先按上方「團員登入」</span>
  </div>
  <div id="subSharedWrap" hidden>
-  <div class="subSharedTitle">副團共用帳號：點你的頭像</div>
+  <button type="button" class="subSharedTitle" id="subSharedToggle" aria-expanded="true">副團共用帳號：點你的頭像 <span id="subSharedArrow">▾</span></button>
   <div class="subAvatarGrid" id="subAvatarGrid"></div>
  </div>
  <div class="modeRow" style="margin-top:10px" role="group" aria-label="練習或錄音模式">
@@ -3855,6 +3859,13 @@ function buildIdentityOptions(){
 const SUB_AVATAR_COLORS={S:"#0ea5a4",A:"#8b5cf6",T:"#f59e0b",BT:"#ec4899",B:"#3b82f6",VP:"#ef4444"};
 function buildSubAvatarGrid(){
   const grid=$("subAvatarGrid");if(!grid||grid.children.length)return;
+  const tg=$("subSharedToggle");
+  if(tg)tg.addEventListener("click",()=>{
+    if(document.documentElement.dataset.layout!=="mobile")return;
+    const wrap=$("subSharedWrap");wrap.classList.toggle("collapsed");
+    const open=!wrap.classList.contains("collapsed");
+    tg.setAttribute("aria-expanded",String(open));$("subSharedArrow").textContent=open?"▾":"▸";
+  });
   for(const r of TEAMS.sub.roster){
     const b=document.createElement("button");b.type="button";b.className="subAvatarBtn";
     b.dataset.name=r[0];b.dataset.part=r[1];
@@ -3864,6 +3875,7 @@ function buildSubAvatarGrid(){
       subSharedSelection={name:r[0],part:r[1]};
       if(currentTeam!=="sub")await switchTeam("sub");
       updateIdentityUI();if(project){applyPracticeMute();renderTracks();}
+      if(document.documentElement.dataset.layout==="mobile"){$("subSharedWrap").classList.add("collapsed");$("subSharedToggle").setAttribute("aria-expanded","false");$("subSharedArrow").textContent="▸";}
       toast("已切換身分：副團 "+r[1]+" "+r[0]+"，只能錄自己那軌");
     });
     grid.appendChild(b);
