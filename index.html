@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>/* 三端試作：先決定版型避免閃爍；手動選擇存 localStorage，自動依寬度 */
-(function(){function fontScale(){var w=window.innerWidth||360,d=window.devicePixelRatio||1;var s=1;if(d>=3)s=1.28;else if(d>=2.5)s=1.18;else if(d>=2)s=1.08;else if(d>=1.5)s=1.03;if(w>=430)s*=1.05;else if(w<360)s*=0.96;s=Math.max(1,Math.min(1.35,s));document.documentElement.style.setProperty('--mobile-font-scale',s.toFixed(3));document.documentElement.dataset.dpr=String(d);document.documentElement.dataset.fontScale=s.toFixed(3);return s;}window.__fursoundFontScale=fontScale;fontScale();try{var m=localStorage.getItem('fursound-layout-mode');var w=window.innerWidth;var auto=w<=767?'mobile':(w<=1199?'tablet':'desktop');var manual=(m==='mobile'||m==='tablet'||m==='desktop');document.documentElement.dataset.layout=manual?m:auto;document.documentElement.dataset.layoutMode=manual?'manual':'auto';}catch(e){document.documentElement.dataset.layout=window.innerWidth<=767?'mobile':(window.innerWidth<=1199?'tablet':'desktop');document.documentElement.dataset.layoutMode='auto';}})();
+(function(){function fontScale(){var w=window.innerWidth||360,d=window.devicePixelRatio||1;var s=1;if(d>=3)s=1.08;else if(d>=2.5)s=1.05;else if(d>=2)s=1.02;else if(d>=1.5)s=1;if(w>=430)s*=1.02;else if(w<360)s*=0.94;s=Math.max(0.94,Math.min(1.10,s));document.documentElement.style.setProperty('--mobile-font-scale',s.toFixed(3));document.documentElement.dataset.dpr=String(d);document.documentElement.dataset.fontScale=s.toFixed(3);return s;}window.__fursoundFontScale=fontScale;fontScale();try{var m=localStorage.getItem('fursound-layout-mode');var w=window.innerWidth;var auto=w<=767?'mobile':(w<=1199?'tablet':'desktop');var manual=(m==='mobile'||m==='tablet'||m==='desktop');document.documentElement.dataset.layout=manual?m:auto;document.documentElement.dataset.layoutMode=manual?'manual':'auto';}catch(e){document.documentElement.dataset.layout=window.innerWidth<=767?'mobile':(window.innerWidth<=1199?'tablet':'desktop');document.documentElement.dataset.layoutMode='auto';}})();
 </script>
 <style>
 :root{
@@ -1255,7 +1255,7 @@ html[data-layout="mobile"] img,html[data-layout="mobile"] canvas,html[data-layou
 /* ===== DPI 自動字體縮放（2026-12-31：依 devicePixelRatio 與螢幕寬度） ===== */
 :root{--mobile-font-scale:1}
 html[data-layout="mobile"] body{font-size:calc(23px*var(--mobile-font-scale))!important}
-html[data-layout="mobile"] .siteTitle{font-size:calc(44px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .siteTitle{font-size:38px!important;white-space:nowrap!important;overflow:visible!important}
 html[data-layout="mobile"] .siteSub,html[data-layout="mobile"] .fieldLabel,html[data-layout="mobile"] #helpPanel li{font-size:calc(23px*var(--mobile-font-scale))!important}
 html[data-layout="mobile"] .syncPill,html[data-layout="mobile"] #identityStatus,html[data-layout="mobile"] .panel .sub,html[data-layout="mobile"] .hint,html[data-layout="mobile"] .status,html[data-layout="mobile"] .cpMeta,html[data-layout="mobile"] .tdur,html[data-layout="mobile"] .cloudEmpty,html[data-layout="mobile"] .cloudErr,html[data-layout="mobile"] .tstatus,html[data-layout="mobile"] .pendSub,html[data-layout="mobile"] .pendWarn,html[data-layout="mobile"] .sname,html[data-layout="mobile"] .spart,html[data-layout="mobile"] .sval,html[data-layout="mobile"] .legend span,html[data-layout="mobile"] .deviceBar button,html[data-layout="mobile"] .deviceBar .sep,html[data-layout="mobile"] .wrap>p.hint,html[data-layout="mobile"] .arrCount,html[data-layout="mobile"] .recState{font-size:calc(21px*var(--mobile-font-scale))!important}
 html[data-layout="mobile"] .teamTab{font-size:calc(25px*var(--mobile-font-scale))!important}
@@ -1263,10 +1263,22 @@ html[data-layout="mobile"] .modeBtn,html[data-layout="mobile"] .btn,html[data-la
 html[data-layout="mobile"] .identityChip,html[data-layout="mobile"] .tname,html[data-layout="mobile"] #helpPanel summary,html[data-layout="mobile"] .gainVal{font-size:calc(26px*var(--mobile-font-scale))!important}
 html[data-layout="mobile"] .clock,html[data-layout="mobile"] .panel h2,html[data-layout="mobile"] #arrPanel h2,html[data-layout="mobile"] #tracksPanel h2,html[data-layout="mobile"] details.panel>summary,html[data-layout="mobile"] #projectPanel>.panelTitle,html[data-layout="mobile"] #micPanel>.panelTitle,html[data-layout="mobile"] .cloudBarTitle,html[data-layout="mobile"] .modalCard h3{font-size:calc(28px*var(--mobile-font-scale))!important}
 html[data-layout="mobile"] input,html[data-layout="mobile"] select,html[data-layout="mobile"] textarea,html[data-layout="mobile"] #projectPanel .projNameRow .txt,html[data-layout="mobile"] .projMenu .btn,html[data-layout="mobile"] .tpart,html[data-layout="mobile"] .ownSuffix,html[data-layout="mobile"] .track details.more>summary,html[data-layout="mobile"] .transport details.adv summary{font-size:calc(23px*var(--mobile-font-scale))!important}
-html[data-layout="mobile"] .chip,html[data-layout="mobile"] .field,html[data-layout="mobile"] .switch,html[data-layout="mobile"] .ctl,html[data-layout="mobile"] .volBtn,html[data-layout="mobile"] .mobileNav button,html[data-layout="mobile"] .modalCard p{font-size:calc(22px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .chip,html[data-layout="mobile"] .field,html[data-layout="mobile"] .switch,html[data-layout="mobile"] .ctl,html[data-layout="mobile"] .volBtn,html[data-layout="mobile"] .modalCard p{font-size:calc(22px*var(--mobile-font-scale))!important}
+html[data-layout="mobile"] .mobileNav button{font-size:20px!important;white-space:nowrap!important;line-height:1.2!important}
 html[data-layout="mobile"] .cloudProj .cpName{font-size:calc(25px*var(--mobile-font-scale))!important}
 html[data-layout="mobile"] .levelPct{font-size:calc(30px*var(--mobile-font-scale))!important}
-@media (max-width:430px){html[data-layout="mobile"] body{font-size:calc(22px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .siteTitle{font-size:calc(42px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .teamTab{font-size:calc(24px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .modeBtn{font-size:calc(23px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .clock{font-size:calc(26px*var(--mobile-font-scale))!important}}
+@media (max-width:430px){html[data-layout="mobile"] body{font-size:calc(22px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .siteTitle{font-size:36px!important}html[data-layout="mobile"] .teamTab{font-size:calc(24px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .modeBtn{font-size:calc(23px*var(--mobile-font-scale))!important}html[data-layout="mobile"] .clock{font-size:calc(26px*var(--mobile-font-scale))!important}}
+
+/* 副團共用帳號：點頭像切換身分 */
+#subSharedWrap{margin-top:12px}
+#subSharedWrap[hidden]{display:none!important}
+.subSharedTitle{font-weight:900;margin-bottom:10px}
+.subAvatarGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.subAvatarBtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:18px;border:2px solid var(--line,#2a4248);background:var(--panel2,#13262b);color:inherit;cursor:pointer;font:inherit}
+.subAvatarBtn.active{border-color:#2dd4bf;box-shadow:0 0 0 2px rgba(45,212,191,.35)}
+.subAvatarCircle{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff}
+.subAvatarName{font-weight:900}
+.subAvatarPart{opacity:.75;font-size:.85em}
 </style>
 </head>
 <body>
@@ -1310,6 +1322,10 @@ html[data-layout="mobile"] .levelPct{font-size:calc(30px*var(--mobile-font-scale
  <div class="row">
   <label class="field" id="identitySelectWrap" hidden>管理者選身分 <select id="identitySelect" aria-label="管理者選擇團別與聲部"></select></label>
   <span class="status" id="identityStatus">尚未登入，請先按上方「團員登入」</span>
+ </div>
+ <div id="subSharedWrap" hidden>
+  <div class="subSharedTitle">副團共用帳號：點你的頭像</div>
+  <div class="subAvatarGrid" id="subAvatarGrid"></div>
  </div>
  <div class="modeRow" style="margin-top:10px" role="group" aria-label="練習或錄音模式">
   <button type="button" class="modeBtn practice active" id="modePractice">練習模式</button>
@@ -1518,7 +1534,9 @@ function teamLabel(team){return (TEAMS[team]||TEAMS.main).label;}
 let project=null;           // {id,name,bpm,beatsPerBar,tracks:[...]}
 let armedId=null;
 let audioCtx=null, masterGain=null, masterComp=null, masterAnalyser=null, masterVol=1.25, normalizeOn=true;
-let identity={team:"",name:"",part:"",admin:false,bound:false};
+let identity={team:"",name:"",part:"",admin:false,bound:false,shared:false};
+const SUB_SHARED_EMAIL="980243xjtxjt@gmail.com";
+let subSharedSelection=null; // 副團共用帳號：登入後點頭像才選身分，不預設任何人
 const ADMIN_EMAIL="fursoundacapella@gmail.com";
 /* 信箱→身分對照（前端辨識；新增團員信箱在此加一行） */
 const EMAIL_IDENTITY={
@@ -1537,13 +1555,19 @@ let adminSelection={team:"main",name:"丁香",part:"S"}; // 只有管理者可�
 function normEmail(email){return String(email||"").trim().toLowerCase();}
 function isAdminEmail(email){return normEmail(email)===ADMIN_EMAIL;}
 function isAdmin(){return isAdminEmail(loggedInEmail);}
+function isSubSharedEmail(email){return normEmail(email)===SUB_SHARED_EMAIL;}
+function isSubShared(){return isSubSharedEmail(loggedInEmail);}
 function identityForEmail(email){
   const e=normEmail(email);
-  if(!e)return {team:"",name:"",part:"",admin:false,bound:false};
-  if(isAdminEmail(e))return {team:adminSelection.team,name:adminSelection.name,part:adminSelection.part,admin:true,bound:true};
+  if(!e)return {team:"",name:"",part:"",admin:false,bound:false,shared:false};
+  if(isAdminEmail(e))return {team:adminSelection.team,name:adminSelection.name,part:adminSelection.part,admin:true,bound:true,shared:false};
+  if(isSubSharedEmail(e)){
+    if(subSharedSelection)return {team:"sub",name:subSharedSelection.name,part:subSharedSelection.part,admin:false,bound:true,shared:true};
+    return {team:"sub",name:"",part:"",admin:false,bound:false,shared:true};
+  }
   const m=EMAIL_IDENTITY[e];
-  if(m)return {team:m.team,name:m.name,part:m.part,admin:false,bound:true};
-  return {team:"",name:"",part:"",admin:false,bound:false};
+  if(m)return {team:m.team,name:m.name,part:m.part,admin:false,bound:true,shared:false};
+  return {team:"",name:"",part:"",admin:false,bound:false,shared:false};
 }
 function syncIdentityFromLogin(){identity=identityForEmail(loggedInEmail);}
 function syncAdminFromLogin(){syncIdentityFromLogin();} // 舊呼叫點相容
@@ -2837,10 +2861,12 @@ function ensureTokenClient(){
       rememberLogin(loggedInEmail); // 記住登入，重新整理後靜默恢復
       scheduleTokenRenew(resp.expires_in);
       syncIdentityFromLogin();updateIdentityUI();
-      $("googleStatus").innerHTML="已登入 <b>●</b> "+(isAdmin()?"管理者":identity.bound?teamLabel(identity.team)+" "+identity.part+" "+identity.name:"未綁定");
-      if(identity.bound&&!identity.admin&&identity.team!==currentTeam)await switchTeam(identity.team);
+      $("googleStatus").innerHTML="已登入 <b>●</b> "+(isAdmin()?"管理者":isSubShared()?"副團共用帳號":identity.bound?teamLabel(identity.team)+" "+identity.part+" "+identity.name:"未綁定");
+      if(isSubShared()&&currentTeam!=="sub")await switchTeam("sub");
+      else if(identity.bound&&!identity.admin&&identity.team!==currentTeam)await switchTeam(identity.team);
       else if(project){applyPracticeMute();renderTracks();}
-      if(loggedInEmail&&!identity.bound)toast("這個信箱尚未綁定團員身分，不能錄音。請聯絡管理者開通。");
+      if(isSubShared()&&!subSharedSelection)toast("副團共用帳號：請點你的頭像選擇身分");
+      else if(loggedInEmail&&!identity.bound)toast("這個信箱尚未綁定團員身分，不能錄音。請聯絡管理者開通。");
       setCloudEnabled(true);
       scanCloudProjects(); // 登入後自動掃描主團/副團已建立的專案
       setTimeout(()=>autoScanCurrentProject(false),2000); // 目前專案新提交背景載入，不跳提示
@@ -3788,6 +3814,7 @@ function updateTeamTabs(){
   if(uiPrefsLoaded)saveUiPref("lastTeam",currentTeam);
 }
 async function switchTeam(team){
+  if(isSubShared()&&team!=="sub"){toast("副團共用帳號只能使用副團介面");return;}
   if(team===currentTeam||!TEAMS[team])return;
   stopAll();
   const prevTeam=currentTeam, prevProject=project;
@@ -3825,17 +3852,38 @@ function buildIdentityOptions(){
   sel.value=adminSelection.team+"|"+adminSelection.name+"|"+adminSelection.part;
   updateIdentityUI();
 }
+const SUB_AVATAR_COLORS={S:"#0ea5a4",A:"#8b5cf6",T:"#f59e0b",BT:"#ec4899",B:"#3b82f6",VP:"#ef4444"};
+function buildSubAvatarGrid(){
+  const grid=$("subAvatarGrid");if(!grid||grid.children.length)return;
+  for(const r of TEAMS.sub.roster){
+    const b=document.createElement("button");b.type="button";b.className="subAvatarBtn";
+    b.dataset.name=r[0];b.dataset.part=r[1];
+    b.innerHTML='<span class="subAvatarCircle" style="background:'+(SUB_AVATAR_COLORS[r[1]]||"#64748b")+'">'+r[0].slice(0,1)+'</span><span class="subAvatarName">'+r[0]+'</span><span class="subAvatarPart">'+r[1]+'</span>';
+    b.addEventListener("click",async()=>{
+      if(!isSubShared())return;
+      subSharedSelection={name:r[0],part:r[1]};
+      if(currentTeam!=="sub")await switchTeam("sub");
+      updateIdentityUI();if(project){applyPracticeMute();renderTracks();}
+      toast("已切換身分：副團 "+r[1]+" "+r[0]+"，只能錄自己那軌");
+    });
+    grid.appendChild(b);
+  }
+}
 function updateIdentityUI(){
   const st=$("identityStatus"),wrap=$("identitySelectWrap"),sel=$("identitySelect");
   syncIdentityFromLogin();
   if(wrap)wrap.hidden=!isAdmin();          // 只有管理者能選身分
+  buildSubAvatarGrid();
+  const sharedWrap=$("subSharedWrap");if(sharedWrap)sharedWrap.hidden=!isSubShared();
+  document.querySelectorAll(".subAvatarBtn").forEach(b=>b.classList.toggle("active",!!(subSharedSelection&&b.dataset.name===subSharedSelection.name&&b.dataset.part===subSharedSelection.part)));
   if(sel){sel.disabled=!isAdmin();if(isAdmin())sel.value=adminSelection.team+"|"+adminSelection.name+"|"+adminSelection.part;}
   if(st)st.textContent=
     isAdmin()?"管理者：選身分後只能錄所選身分那一軌":
     !loggedInEmail?"尚未登入，請先按上方「團員登入」，身分依信箱自動辨識":
     identity.bound?"你是 "+teamLabel(identity.team)+" "+identity.part+" "+identity.name+"，只能錄自己那軌":
+    isSubShared()?"副團共用帳號：點你的頭像選擇身分，選好才能錄自己那軌":
     "未綁定：尚未綁定團員身分，不能錄音，請聯絡管理者開通";
-  const chip=$("identityChip");if(chip)chip.textContent=isAdmin()?(adminSelection.part+" · "+adminSelection.name+"（管理者）"):identity.bound?(identity.part+" · "+identity.name):loggedInEmail?"未綁定":"未登入";
+  const chip=$("identityChip");if(chip)chip.textContent=isAdmin()?(adminSelection.part+" · "+adminSelection.name+"（管理者）"):identity.bound?(identity.part+" · "+identity.name):isSubShared()?"副團共用":loggedInEmail?"未綁定":"未登入";
   $("modePractice").classList.toggle("active",uiMode==="practice");
   $("modeRecord").classList.toggle("active",uiMode==="record");
 }
