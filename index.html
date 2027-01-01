@@ -1273,11 +1273,11 @@ html[data-layout="mobile"] .levelPct{font-size:calc(30px*var(--mobile-font-scale
 #subSharedWrap{margin-top:12px}
 #subSharedWrap[hidden]{display:none!important}
 .subSharedTitle{font-weight:900;margin-bottom:10px}
-.subAvatarGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.subAvatarBtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:18px;border:2px solid var(--line,#2a4248);background:var(--panel2,#13262b);color:inherit;cursor:pointer;font:inherit}
+.subAvatarGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.subAvatarBtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-width:0;overflow:hidden;border-radius:18px;border:2px solid var(--line,#2a4248);background:var(--panel2,#13262b);color:inherit;cursor:pointer;font:inherit}
 .subAvatarBtn.active{border-color:#2dd4bf;box-shadow:0 0 0 2px rgba(45,212,191,.35)}
-.subAvatarCircle{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff}
-.subAvatarName{font-weight:900}
+.subAvatarCircle{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff}
+.subAvatarName{font-weight:900;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .subAvatarPart{opacity:.75;font-size:.85em}
 </style>
 </head>
