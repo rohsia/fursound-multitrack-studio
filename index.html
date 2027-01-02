@@ -1588,7 +1588,7 @@ function canRecordIdentity(idn,team,track){
   if(!track||track.type==="reference")return false;
   if(!idn||!idn.bound)return false; // 未登入／未綁定信箱不能錄音
   // 管理者也只能錄目前所選身分那一軌，不能按別人的軌就錄
-  return !!(idn.team===team&&idn.part===track.part&&idn.name===track.name);
+  return !!(idn.part===track.part&&idn.name===track.name); // 不限制主副團（混練方便），仍只能錄自己名字那軌
 }
 function cloudConflictDecision(baseMs,cloudMs,sameContent){
   if(sameContent)return "same";
@@ -1736,7 +1736,7 @@ async function loadMonitor(p){
   monitorLoadedFor=p.id;
   applyPracticeMute(false);
 }
-function isOwnTrack(t){return !!identity.bound&&identity.team===(project?project.team:currentTeam)&&identity.name===t.name&&identity.part===t.part;}
+function isOwnTrack(t){return !!identity.bound&&identity.name===t.name&&identity.part===t.part;}
 function applyPracticeMute(save=true){
   if(!project||uiMode!=="practice"||isAdmin())return;
   if(practiceMutedProjects.has(project.id))return;
@@ -2683,7 +2683,7 @@ async function projectFiles(p){
   if(p===project)syncHeaderToProject();
   const files=[];
   const meta={app:"fursound-multitrack-studio",version:1,
-    project:{name:p.name,team:p.team,teamLabel:teamLabel(p.team),bpm:p.bpm,beatsPerBar:p.beatsPerBar,countInBars:p.countInBars??1,revision:Date.now()},
+    project:{name:p.name,team:p.team,teamLabel:teamLabel(p.team),bpm:p.bpm,beatsPerBar:p.beatsPerBar,countInBars:p.countInBars??1,revision:Date.now(),updatedBy:identity.bound?(identity.admin?"管理者（"+identity.name+"）":identity.name):"",updatedByPart:identity.bound?identity.part:""},
     tracks:p.tracks.map((t,i)=>({name:t.name,part:t.part,type:t.type||"vocal",volume:1,pan:0,offsetMs:t.offsetMs,
       muted:false,solo:false,color:t.color,duration:t.duration,mime:t.mime,peak:t.peak||0,
       fileName:t.hasAudio?trackFileBaseName(t):"",fileDate:t.fileDate||"",fileVersion:t.fileVersion||0,
@@ -3297,7 +3297,7 @@ function buildCloudEntryFromInventory(team,folder,children,tracksChildren,member
     totalTracks:metaTracks.length||trackEntries.length,
     recordedTracks:recordedTracks,
     trackEntries:trackEntries,fileByPath:fileByPath,
-    modifiedMs:latestDriveTime(allFiles),projectJsonModifiedMs:pj?driveTimeMs(pj):0
+    modifiedMs:latestDriveTime(allFiles),projectJsonModifiedMs:pj?driveTimeMs(pj):0,updatedBy:(meta&&meta.project&&meta.project.updatedBy)||""
   };
 }
 function isSameLocalProject(localMeta,entry){
@@ -3364,7 +3364,9 @@ async function findCloudProjectFolderId(team,name){
 }
 async function deleteProjectEverywhere(team,name,folderId){
   if(!confirm("確定刪除專案「"+name+"」？\n\n本機錄音與樂團雲端資料夾（所有團員的音軌）會一起刪除。"))return false;
-  if(!confirm("再次確認：真的要刪除「"+name+"」嗎？\n\n雲端資料夾刪除後，其他團員也看不到這個專案了。"))return false;
+  const typed=prompt("第二階段防呆：真的要刪除「"+name+"」嗎？\n雲端資料夾刪除後，其他團員也看不到這個專案了。\n\n請輸入 fursound 才能刪除：");
+  if(typed===null)return false;
+  if(typed.trim()!=="fursound"){toast("輸入不正確，已取消刪除");return false;}
   if(!gToken){toast("先登入 Google，才能連雲端資料夾一起刪");googleLogin();return false;}
   const fid=folderId||await findCloudProjectFolderId(team,name);
   if(fid)await deleteCloudFolderById(fid);
@@ -3399,7 +3401,7 @@ function renderCloudProjects(){
     return;
   }
   let html="";
-  for(const team of (isAdmin()?["main","sub"]:[currentTeam])){
+  for(const team of ["main","sub"]){ // 主副團專案都看得到、都能操作（混練）
     const list=cloudProjects.filter(e=>e.team===team)
       .sort((a,b)=>b.modifiedMs-a.modifiedMs);
     html+='<div class="cloudProjGroup">'+teamLabel(team)+'專案（'+list.length+'）</div>';
@@ -3417,7 +3419,7 @@ function renderCloudProjects(){
         +'<label class="cpPick"><select data-cloud-pick="'+team+'" aria-label="選擇'+teamLabel(team)+'雲端專案">'
         +list.map(x=>'<option value="'+esc(x.folderId)+'"'+(x.folderId===cloudSelected[team]?" selected":"")+'>'+esc(x.name)+'</option>').join("")
         +'</select></label>'
-        +'<div class="cpMeta">'+e.totalTracks+' 軌 · '+e.recordedTracks+' 軌有錄音<br>最後更新：'+esc(fmtCloudTime(e.modifiedMs))
+        +'<div class="cpMeta">'+e.totalTracks+' 軌 · '+e.recordedTracks+' 軌有錄音<br>最後更新：'+esc(fmtCloudTime(e.modifiedMs))+(e.updatedBy?' · '+esc(e.updatedBy)+' 更新':'')
         +(e.error?'<br><span class="warn">'+esc(e.error)+'</span>':"")
         +'</div>'
         +'<button class="btn '+(e.error?"":"primary")+'" data-cloud-open="'+esc(e.folderId)+'" '+(cloudBusy||e.error?"disabled":"")+'>'
@@ -3848,7 +3850,7 @@ function updateTeamTabs(){
   if(uiPrefsLoaded)saveUiPref("lastTeam",currentTeam);
 }
 async function switchTeam(team){
-  if(isSubShared()&&team!=="sub"){toast("副團共用帳號只能使用副團介面");return;}
+  
   if(team===currentTeam||!TEAMS[team])return;
   stopAll();
   const prevTeam=currentTeam, prevProject=project;
