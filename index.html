@@ -3346,14 +3346,30 @@ async function deleteLocalProjectById(id){
   cloudQueue=cloudQueue.filter(it=>it.projectId!==id);persistCloudQueue();updateCloudBanner();
   await idb("projects","readwrite",st=>st.delete(id));
 }
-async function deleteCloudFolderById(folderId){
+async function deleteCloudFolderById(folderId,team){
   try{
     await driveFetch("https://www.googleapis.com/drive/v3/files/"+folderId,{method:"DELETE"});
-  }catch(e){
-    // 非擁有者可能不能永久刪除，退回移到垃圾桶（同樣從專案列表消失）
+    return;
+  }catch(e){/* 資料夾擁有者是樂團帳號時，團員編輯者不能直接刪資料夾本體，改清內容＋移出團資料夾 */}
+  async function clearChildren(parentId){
+    const children=await driveList("'"+parentId+"' in parents and trashed=false");
+    for(const f of children){
+      if(isDriveFolder(f))await clearChildren(f.id);
+      try{await driveFetch("https://www.googleapis.com/drive/v3/files/"+f.id,{method:"DELETE"});}
+      catch(e2){await driveFetch("https://www.googleapis.com/drive/v3/files/"+f.id+"?fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})});}
+    }
+  }
+  await clearChildren(folderId);
+  try{
     await driveFetch("https://www.googleapis.com/drive/v3/files/"+folderId+"?fields=id",{
       method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})});
-  }
+    return;
+  }catch(e){}
+  // 最後手段：把空資料夾移出團資料夾，錄音室掃描就看不到（空殼留在樂團帳號雲端）
+  const rootId=bandFolderId();
+  const teams=await driveList("name='"+teamLabel(team)+"' and mimeType='application/vnd.google-apps.folder' and '"+rootId+"' in parents and trashed=false");
+  if(!teams.length)throw new Error("找不到團資料夾，無法移除專案");
+  await driveFetch("https://www.googleapis.com/drive/v3/files/"+folderId+"?removeParents="+teams[0].id+"&fields=id",{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"});
 }
 async function findCloudProjectFolderId(team,name){
   const rootId=bandFolderId();if(!rootId)return "";
@@ -3364,12 +3380,12 @@ async function findCloudProjectFolderId(team,name){
 }
 async function deleteProjectEverywhere(team,name,folderId){
   if(!confirm("確定刪除專案「"+name+"」？\n\n本機錄音與樂團雲端資料夾（所有團員的音軌）會一起刪除。"))return false;
-  const typed=prompt("第二階段防呆：真的要刪除「"+name+"」嗎？\n雲端資料夾刪除後，其他團員也看不到這個專案了。\n\n請輸入 fursound 才能刪除：");
+  const typed=prompt("真的要刪除「"+name+"」嗎？\n雲端資料夾刪除後，其他團員也看不到這個專案了。\n\n請輸入 fursound 才能刪除：");
   if(typed===null)return false;
   if(typed.trim()!=="fursound"){toast("輸入不正確，已取消刪除");return false;}
   if(!gToken){toast("先登入 Google，才能連雲端資料夾一起刪");googleLogin();return false;}
   const fid=folderId||await findCloudProjectFolderId(team,name);
-  if(fid)await deleteCloudFolderById(fid);
+  if(fid)await deleteCloudFolderById(fid,team);
   // 本機同名同團專案一併刪，避免待上傳佇列把雲端資料夾復活
   const all=await idb("projects","readonly",st=>st.getAll()).catch(()=>[]);
   let deletedCurrent=false;
