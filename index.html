@@ -2829,7 +2829,10 @@ function setCloudEnabled(on){
   ["btnUpload","btnCloudRefresh","btnScanNow"]
     .forEach(id=>{$(id).disabled=!on;});
 }
-const LOGIN_REMEMBER_KEY="fursoundLoginRemembered",LOGIN_HINT_KEY="fursoundLoginHint";
+const LOGIN_REMEMBER_KEY="fursoundLoginRemembered",LOGIN_HINT_KEY="fursoundLoginHint",LOGIN_TOKEN_KEY="fursoundLoginToken";
+function saveLoginToken(token,expiresInSec,email){try{localStorage.setItem(LOGIN_TOKEN_KEY,JSON.stringify({token:token,exp:Date.now()+((parseInt(expiresInSec,10)||3600)*1000),email:email||""}));}catch(e){}}
+function savedLoginToken(){try{const v=JSON.parse(localStorage.getItem(LOGIN_TOKEN_KEY)||"null");if(v&&v.token&&v.exp>Date.now()+120000)return v;}catch(e){}return null;}
+function clearLoginToken(){try{localStorage.removeItem(LOGIN_TOKEN_KEY);}catch(e){}}
 let tokenRequestMode="manual",tokenRequestResolve=null,tokenRenewTimer=null,restoreLoginStarted=false;
 function loginRemembered(){try{return localStorage.getItem(LOGIN_REMEMBER_KEY)==="1";}catch(e){return false;}}
 function rememberLogin(email){
@@ -2862,7 +2865,7 @@ function ensureTokenClient(){
         loggedInEmail=((about.user&&about.user.emailAddress)||"").trim().toLowerCase();
       }catch(e){loggedInEmail="";}
       if(!gToken){if(resolve)resolve(false);return;}
-      rememberLogin(loggedInEmail); // 記住登入，重新整理後靜默恢復
+      rememberLogin(loggedInEmail);saveLoginToken(gToken,resp.expires_in,loggedInEmail); // 記住登入與未過期 token，重新整理直接恢復，不靠靜默授權
       scheduleTokenRenew(resp.expires_in);
       syncIdentityFromLogin();updateIdentityUI();
       $("googleStatus").innerHTML="已登入 <b>●</b> "+(isAdmin()?"管理者":isSubShared()?"副團共用帳號":identity.bound?teamLabel(identity.team)+" "+identity.part+" "+identity.name:"未綁定");
@@ -2902,16 +2905,28 @@ function requestGoogleToken(prompt,mode){
     catch(e){tokenRequestResolve=null;resolve(false);}
   });
 }
-function googleLogin(){requestGoogleToken("select_account","manual");}
+function googleLogin(){requestGoogleToken(loginHint()?"":"select_account","manual");} // 已記住帳號時一鍵恢復，不再每次跳選帳號
 async function restoreLogin(){
   if(restoreLoginStarted||gToken||!loginRemembered())return;
   restoreLoginStarted=true;
+  const saved=savedLoginToken();
+  if(saved){ // token 還沒過期：直接恢復登入狀態（iOS 靜默授權常被擋，不能只靠它）
+    gToken=saved.token;loggedInEmail=(saved.email||loginHint()||"").toLowerCase();
+    scheduleTokenRenew(Math.max(60,Math.floor((saved.exp-Date.now())/1000)));
+    syncIdentityFromLogin();updateIdentityUI();
+    $("googleStatus").innerHTML="已登入 <b>●</b> "+(isAdmin()?"管理者":isSubShared()?"副團共用帳號":identity.bound?teamLabel(identity.team)+" "+identity.part+" "+identity.name:"未綁定");
+    if(isSubShared()&&currentTeam!=="sub")await switchTeam("sub");
+    else if(identity.bound&&!identity.admin&&identity.team!==currentTeam)await switchTeam(identity.team);
+    else if(project){applyPracticeMute();renderTracks();}
+    setCloudEnabled(true);scanCloudProjects();setTimeout(()=>autoScanCurrentProject(false),2000);processCloudQueue();
+    return;
+  }
   $("googleStatus").textContent="恢復登入中…";
   for(let i=0;i<50&&!(window.google&&google.accounts&&google.accounts.oauth2);i++)
     await new Promise(r=>setTimeout(r,200)); // 等 GIS 元件載入（最多約 10 秒）
   if(gToken)return;
   const ok=await requestGoogleToken("none","silent"); // 靜默續期，不跳視窗
-  if(!ok&&!gToken)$("googleStatus").textContent="尚未登入";
+  if(!ok&&!gToken)$("googleStatus").textContent="登入已過期，點「團員登入」恢復";
 }
 async function driveFetch(url,opts,retried){
   opts=opts||{};opts.headers=Object.assign({Authorization:"Bearer "+gToken},opts.headers||{});
@@ -2921,7 +2936,7 @@ async function driveFetch(url,opts,retried){
   if(r.status===401){
     if(!retried&&loginRemembered()&&await requestGoogleToken("none","silent"))
       return driveFetch(url,opts,true); // token 過期先靜默續期再重試一次
-    gToken=null;loggedInEmail="";syncIdentityFromLogin();updateIdentityUI();if(project)renderTracks();setCloudEnabled(false);$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");
+    gToken=null;clearLoginToken();loggedInEmail="";syncIdentityFromLogin();updateIdentityUI();if(project)renderTracks();setCloudEnabled(false);$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");
   }
   if(!r.ok){
     let detail="";try{const j=await r.json();detail=(j.error&&j.error.message)||"";const reason=j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason;if(reason)detail+="（"+reason+"）";}catch(e){}
