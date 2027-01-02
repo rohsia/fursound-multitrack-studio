@@ -1313,6 +1313,7 @@ html[data-layout="mobile"] .subAvatarBtn{padding:8px 4px}
     <div class="row">
       <span class="cloudBarTitle">樂團雲端</span>
       <button type="button" class="btn primary" id="btnGoogleLogin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7z"/></svg>團員登入</button>
+      <button type="button" class="btn" id="btnGoogleLogout" hidden>登出</button>
 
       <span class="status" id="googleStatus">尚未登入</span>
     </div>
@@ -2874,7 +2875,7 @@ function ensureTokenClient(){
       else if(project){applyPracticeMute();renderTracks();}
       if(isSubShared()&&!subSharedSelection)toast("副團共用帳號：請點你的頭像選擇身分");
       else if(loggedInEmail&&!identity.bound)toast("這個信箱尚未綁定團員身分，不能錄音。請聯絡管理者開通。");
-      setCloudEnabled(true);
+      setCloudEnabled(true);updateLoginButtons();
       scanCloudProjects(); // 登入後自動掃描主團/副團已建立的專案
       setTimeout(()=>autoScanCurrentProject(false),2000); // 目前專案新提交背景載入，不跳提示
       processCloudQueue(); // 登入後自動補傳待上傳佇列
@@ -2906,6 +2907,16 @@ function requestGoogleToken(prompt,mode){
   });
 }
 function googleLogin(){requestGoogleToken(loginHint()?"":"select_account","manual");} // 已記住帳號時一鍵恢復，不再每次跳選帳號
+function updateLoginButtons(){const b=$("btnGoogleLogout");if(b)b.hidden=!gToken;const l=$("btnGoogleLogin");if(l)l.hidden=!!gToken;}
+function googleLogout(){
+  if(!confirm("確定要登出錄音室嗎？"))return;
+  try{if(gToken&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(gToken,()=>{});}catch(e){}
+  gToken=null;loggedInEmail="";subSharedSelection=null;
+  try{localStorage.removeItem(LOGIN_REMEMBER_KEY);localStorage.removeItem(LOGIN_HINT_KEY);}catch(e){}
+  clearLoginToken();if(tokenRenewTimer)clearTimeout(tokenRenewTimer);
+  syncIdentityFromLogin();updateIdentityUI();updateLoginButtons();setCloudEnabled(false);
+  $("googleStatus").textContent="尚未登入";if(project)renderTracks();toast("已登出");
+}
 async function restoreLogin(){
   if(restoreLoginStarted||gToken||!loginRemembered())return;
   restoreLoginStarted=true;
@@ -2918,7 +2929,7 @@ async function restoreLogin(){
     if(isSubShared()&&currentTeam!=="sub")await switchTeam("sub");
     else if(identity.bound&&!identity.admin&&identity.team!==currentTeam)await switchTeam(identity.team);
     else if(project){applyPracticeMute();renderTracks();}
-    setCloudEnabled(true);scanCloudProjects();setTimeout(()=>autoScanCurrentProject(false),2000);processCloudQueue();
+    setCloudEnabled(true);updateLoginButtons();scanCloudProjects();setTimeout(()=>autoScanCurrentProject(false),2000);processCloudQueue();
     return;
   }
   $("googleStatus").textContent="恢復登入中…";
@@ -2930,13 +2941,13 @@ async function restoreLogin(){
 }
 async function driveFetch(url,opts,retried){
   opts=opts||{};opts.headers=Object.assign({Authorization:"Bearer "+gToken},opts.headers||{});
-  if(!opts.signal&&window.AbortSignal&&AbortSignal.timeout&&!String(url).includes("/upload/"))opts.signal=AbortSignal.timeout(30000);
+  if(!opts.signal&&window.AbortSignal&&AbortSignal.timeout&&!String(url).includes("/upload/")&&!String(url).includes("alt=media"))opts.signal=AbortSignal.timeout(30000); // 下載音檔不設短逾時，避免大 WAV 被中止
   let r;
-  try{r=await fetch(url,opts);}catch(e){throw new Error(e&&e.name==="TimeoutError"?"連線 Google 雲端逾時，檢查網路後重試":"連線 Google 雲端失敗："+(e.message||e));}
+  try{r=await fetch(url,opts);}catch(e){throw new Error(e&&(e.name==="TimeoutError"||e.name==="AbortError")?"下載中斷或逾時，檢查網路後再按一次下載開啟":"連線 Google 雲端失敗："+(e.message||e));}
   if(r.status===401){
     if(!retried&&loginRemembered()&&await requestGoogleToken("none","silent"))
       return driveFetch(url,opts,true); // token 過期先靜默續期再重試一次
-    gToken=null;clearLoginToken();loggedInEmail="";syncIdentityFromLogin();updateIdentityUI();if(project)renderTracks();setCloudEnabled(false);$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");
+    gToken=null;clearLoginToken();loggedInEmail="";syncIdentityFromLogin();updateIdentityUI();if(project)renderTracks();setCloudEnabled(false);updateLoginButtons();$("googleStatus").textContent="登入已過期，請重新登入";throw new Error("登入過期");
   }
   if(!r.ok){
     let detail="";try{const j=await r.json();detail=(j.error&&j.error.message)||"";const reason=j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason;if(reason)detail+="（"+reason+"）";}catch(e){}
@@ -3509,6 +3520,10 @@ function closeCloudModal(choice){
   $("cloudOpenModal").hidden=true;
   if(cloudModalResolve){const r=cloudModalResolve;cloudModalResolve=null;r(choice);}
 }
+async function driveDownloadBlob(fileId){ // 下載失敗自動重試一次（網路瞬斷常見）
+  try{return await (await driveFetch("https://www.googleapis.com/drive/v3/files/"+fileId+"?alt=media")).blob();}
+  catch(e){await new Promise(r=>setTimeout(r,1500));return await (await driveFetch("https://www.googleapis.com/drive/v3/files/"+fileId+"?alt=media")).blob();}
+}
 async function openCloudProject(folderId){
   const entry=cloudProjects.find(e=>e.folderId===folderId);
   if(!entry||cloudBusy)return;
@@ -3557,7 +3572,7 @@ async function openCloudProject(folderId){
     for(let i=0;i<jobs.length;i++){
       const {tm,file}=jobs[i];
       $("cloudStatus").textContent="下載「"+entry.name+"」音軌 "+(i+1)+"／"+jobs.length+"："+(tm.name||file.name)+"（"+fmtSize(Number(file.size||0))+"）…";
-      const blob=await (await driveFetch("https://www.googleapis.com/drive/v3/files/"+file.id+"?alt=media")).blob();
+      const blob=await driveDownloadBlob(file.id);
       fileMap.set(tm.file,blob);
       cloudSizeByName[tm.name]=blob.size;
       if(!tm.mime)tm.mime=file.mimeType||blob.type||"";
@@ -4188,6 +4203,7 @@ function bindEvents(){
     if(e.target.checked)toast("監聽已開 — 請確認戴著耳機，避免回授");
   });
   $("btnGoogleLogin").addEventListener("click",googleLogin);
+  $("btnGoogleLogout").addEventListener("click",googleLogout);
   $("btnUpload").addEventListener("click",uploadToDrive);
   $("btnCloudRefresh").addEventListener("click",()=>scanCloudProjects());
   $("btnScanNow").addEventListener("click",()=>autoScanCurrentProject(true));
